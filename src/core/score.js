@@ -4,15 +4,24 @@
  * 核心概念：
  *   - 「扣点」= 按胡牌那张牌的点数，从其他未胡玩家处扣除相应分数
  *   - 点数：万筒条 1-9，风字 10
- *   - 自摸 ×2，暗杠 ×2，明杠/点杠不翻倍
+ *   - 自摸 ×2；杠分倍数可由房主设置（明杠/暗杠各自独立）
  *   - 报听与否决定赔付结构（一包三 vs 三家均摊）
+ *
+ * 忻州本地规则（任总 2026-12-13 确认）：
+ *   1、2 点不能胡；3、4、5 点只能自摸
+ *   只能碰牌不能吃牌
+ *   **碰了牌之后就只能自摸胡**
+ *   带风（东南西北中发白）
+ *   七小对、一条龙、十三幺等牌型可以胡
+ *   明杠/暗杠翻倍数可自己设置
+ *   底分默认 5 分、不设上限，每局开始前可调整
  */
 
 import { tilePoints } from './tiles.js';
 
 /** 默认房间规则开关 */
 export const DEFAULT_OPTIONS = {
-  baseScore: 1,            // 底分（房主可设置）
+  baseScore: 5,            // 底分（房主可设置，不设上限）
   bringDealerBonus: false, // 带庄多五分
   dealerSelfDrawDouble: false, // 自摸庄分翻倍（依赖带庄）
   pointKongPackage: false, // 点杠包杠
@@ -21,10 +30,15 @@ export const DEFAULT_OPTIONS = {
   moWuHuLiu: false,        // 摸五胡六（收紧点数门槛）
   qingYiSeAddFan: false,   // 清一色一条龙加番
   changeTingNoKong: false, // 改变听口不能杠
-  withoutHonor: false,     // 不带风
+  withoutHonor: false,     // 不带风（忻州默认带风）
   quanZuiZi: false,        // 风嘴子
   rounds: 'oneRound',      // 'oneRound' 一圈 | 'bringDealer'
   mouseMode: 'none',       // 'none' | 'mouse' | 'windMouse' | 'doubleMouse'
+  // 杠分倍数（忻州：明杠暗杠翻倍数可自己设置）
+  mingKongMultiplier: 1,   // 明杠/补杠/点杠 得分倍数（基于 10 分）
+  anKongMultiplier: 2,     // 暗杠 得分倍数（基于 10 分）
+  // 碰牌后只能自摸胡（忻州本地规则）
+  pengOnlySelfDraw: true,  // 碰牌/杠牌后只能自摸胡，不能点炮胡
 };
 
 /**
@@ -57,9 +71,18 @@ export const FAN_MULTIPLIER = {
  *
  * @returns {boolean} 该点数是否允许以此方式胡牌
  */
+/**
+ * 点数门槛校验（忻州本地规则，任总 2026-12-13 确认）：
+ *
+ *   - **1、2 点不能胡**（自摸点炮都不行）
+ *   - **3、4、5 点只能自摸**
+ *   - **6 点及以上自摸、点炮皆可**
+ *
+ * 勾选「摸五胡六」则进一步收紧：≤4 点完全不能胡，5 点只能自摸。
+ */
 export function isPointAllowed(points, selfDraw, options) {
-  const minCannon = options.moWuHuLiu ? 6 : 6;   // 点炮门槛：默认与摸五胡六一致为 6
-  const minSelf = options.moWuHuLiu ? 5 : 3;      // 自摸门槛
+  const minCannon = options.moWuHuLiu ? 6 : 6;   // 点炮门槛：6 点及以上
+  const minSelf = options.moWuHuLiu ? 5 : 3;      // 自摸门槛：3 点及以上
   if (selfDraw) return points >= minSelf;
   return points >= minCannon;
 }
@@ -197,12 +220,20 @@ export function settleRound(p) {
 
 /**
  * 杠分计算
- * @param {'ming'|'an'} type 明杠/补杠 or 暗杠
+ *
+ * 忻州本地规则：明杠、暗杠的翻倍数可由房主自己设置。
+ * 杠牌基础分 = 风字牌点数 10 × 底分
+ *   - 明杠（补杠/点杠）得分 = 10 × 底分 × mingKongMultiplier
+ *   - 暗杠得分 = 10 × 底分 × anKongMultiplier
+ *
+ * @param {'ming'|'an'} type 明杠/补杠 或 暗杠
  */
 export function kongScore(type, options) {
   const base = options.baseScore;
-  // 杠牌分数 = 牌点数(风字=10)，暗杠 ×2
-  return type === 'an' ? 10 * base * 2 : 10 * base;
+  const mult = type === 'an'
+    ? (options.anKongMultiplier ?? 2)
+    : (options.mingKongMultiplier ?? 1);
+  return 10 * base * mult;
 }
 
 /**

@@ -93,7 +93,19 @@ console.log(`  累计 通过 ${pass} / 失败 ${fail}`);
 // ============ 计分 ============
 console.log(`\n=== 计分 ===`);
 const opts = { ...DEFAULT_OPTIONS, baseScore: 1 };
+// 底分 1 时的杠分基准：10 × 底分 × 倍数
+// 忻州规则：明杠/暗杠倍数可自己设置（默认明杠×1、暗杠×2）
+eq(kongScore('an', opts), 20, '暗杠 = 10 × 底分1 × 2倍 = 20');
+eq(kongScore('ming', opts), 10, '明杠 = 10 × 底分1 × 1倍 = 10');
 
+// 忻州：底分默认 5，倍数可调
+const opts5Default = { ...DEFAULT_OPTIONS };
+eq(opts5Default.baseScore, 5, '忻州默认底分 = 5');
+eq(kongScore('an', opts5Default), 100, '底分5 暗杠 = 10×5×2 = 100');
+eq(kongScore('ming', opts5Default), 50, '底分5 明杠 = 10×5×1 = 50');
+const optsCustom = { ...DEFAULT_OPTIONS, baseScore: 5, mingKongMultiplier: 2, anKongMultiplier: 3 };
+eq(kongScore('ming', optsCustom), 100, '自定义明杠倍数 ×2 = 100');
+eq(kongScore('an', optsCustom), 150, '自定义暗杠倍数 ×3 = 150');
 // 自摸：胡 6 点，三家均摊
 const r1 = settleRound({
   winners: [0], winner: 0, cannonSeat: null, selfDraw: true,
@@ -163,8 +175,8 @@ const r6 = settleRound({
   declaredTing: [false,false,false,false], kongPoints: [20,0,0,0],
   options: opts, dealer: 2,
 });
-eq(kongScore('an', opts), 20, '暗杠 20 分');
-eq(kongScore('ming', opts), 10, '明杠 10 分');
+eq(kongScore('an', opts), 20, '暗杠 20 分（底分1）');
+eq(kongScore('ming', opts), 10, '明杠 10 分（底分1）');
 eq(r6.deltas[1], -4 - 7, '自摸 + 暗杠：闲家净付 11');
 eq(r6.deltas.reduce((a,b)=>a+b,0), 0, '含杠分仍零和');
 
@@ -211,7 +223,7 @@ const firstTile = g.state.hands[0][0];
 const dres = g.discard(0, firstTile);
 ok(dres.ok, '庄家可以出牌');
 
-// 暗杠
+// 暗杠（默认底分 5 → 暗杠 = 10×5×2 = 100 分）
 const g2 = new MahjongGame({
   players: ['A','B','C','D'],
   options: { ...DEFAULT_OPTIONS },
@@ -223,12 +235,132 @@ g2.state.drawnTile[0] = null;
 const an = g2.declareAnGang(0, 0);
 ok(an.ok, '可以暗杠');
 eq(g2.state.kongCount[0], 1, '暗杠计数 +1');
-eq(g2.state.kongPoints[0], 20, '暗杠 20 分');
+eq(g2.state.kongPoints[0], 100, '暗杠 100 分（底分5 × 暗杠2倍）');
 
 // 黄庄阈值：0 杠 → 6 垛
 eq(g2.drawThreshold, 7, '1 杠后黄庄阈值 7 垛');
 
 console.log(`  累计 通过 ${pass} / 失败 ${fail}`);
+
+// ============ 11. 忻州本地规则专项（任总 2026-12-13 确认） ============
+console.log('=== 11. 忻州本地规则专项 ===');
+
+// 11.1 底分默认 5、不设上限
+eq(DEFAULT_OPTIONS.baseScore, 5, '忻州默认底分 = 5');
+
+// 11.2 点数门槛：1、2 点完全不能胡；3、4、5 点只能自摸
+ok(!isPointAllowed(1, true, DEFAULT_OPTIONS), '1 点不能自摸');
+ok(!isPointAllowed(2, true, DEFAULT_OPTIONS), '2 点不能自摸');
+ok(!isPointAllowed(1, false, DEFAULT_OPTIONS), '1 点不能点炮');
+ok(!isPointAllowed(2, false, DEFAULT_OPTIONS), '2 点不能点炮');
+ok(isPointAllowed(3, true, DEFAULT_OPTIONS), '3 点可以自摸');
+ok(isPointAllowed(4, true, DEFAULT_OPTIONS), '4 点可以自摸');
+ok(isPointAllowed(5, true, DEFAULT_OPTIONS), '5 点可以自摸');
+ok(!isPointAllowed(3, false, DEFAULT_OPTIONS), '3 点不能点炮');
+ok(!isPointAllowed(4, false, DEFAULT_OPTIONS), '4 点不能点炮');
+ok(!isPointAllowed(5, false, DEFAULT_OPTIONS), '5 点不能点炮');
+ok(isPointAllowed(6, false, DEFAULT_OPTIONS), '6 点可以点炮');
+ok(isPointAllowed(9, false, DEFAULT_OPTIONS), '9 点可以点炮');
+ok(isPointAllowed(10, false, DEFAULT_OPTIONS), '风字 10 点可以点炮');
+
+// 11.3 带风：默认带风（风字牌在牌墙中）
+{
+  const g = new MahjongGame({
+    players: ['A','B','C','D'], options: { ...DEFAULT_OPTIONS }, rng: seededRng(11),
+  });
+  g.startRound(0);
+  const hasHonor = g.state.hands.flat().some((t) => t >= 0x1b);
+  // 风字牌共 28 张，136 张里出现概率极高；直接验证牌墙构造
+  const wall = buildWall({ withoutHonor: false });
+  const wallNoHonor = buildWall({ withoutHonor: true });
+  eq(wall.length, 136, '带风时牌墙 136 张');
+  eq(wallNoHonor.length, 108, '不带风时牌墙 108 张');
+  void hasHonor;
+}
+
+// 11.4 只能碰不能吃：引擎无 'chi' 动作
+{
+  const g = new MahjongGame({
+    players: ['A','B','C','D'], options: { ...DEFAULT_OPTIONS }, rng: seededRng(12),
+  });
+  g.startRound(0);
+  // 情形一：seat1 有两张 3万(0x02) → 可碰
+  g.state.hands[1] = [0x02, 0x02, 1, 3, 4, 5, 9, 10, 11, 18, 19, 20, 21];
+  g.state.drawnTile[1] = null;
+  g.state.hands[0] = [0x02, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24];
+  g.state.drawnTile[0] = null;
+  g.state.turn = 0;
+  g.discard(0, 0x02);
+  ok(g.state.pendingClaims.includes(1), '同牌两张可碰');
+  const pengRes = g.respond(1, 'peng');
+  ok(pengRes.ok, '碰牌成功');
+  eq(g.state.melds[1].length, 1, '碰后有一组碰');
+
+  // 情形二：seat1 只有一张 2条(0x12) + 他人手上有 1条/3条 → 顺子可吃，但引擎不应提供 chi
+  const g2 = new MahjongGame({
+    players: ['A','B','C','D'], options: { ...DEFAULT_OPTIONS }, rng: seededRng(121),
+  });
+  g2.startRound(0);
+  g2.state.hands[1] = [0x12, 1, 3, 4, 5, 9, 10, 11, 18, 19, 20, 21];   // 只有一张 2条
+  g2.state.drawnTile[1] = null;
+  g2.state.hands[0] = [0x12, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24];
+  g2.state.drawnTile[0] = null;
+  g2.state.turn = 0;
+  g2.discard(0, 0x12);
+  // 引擎里根本不存在 chi 动作 → 不应出现在任何响应选项中
+  const optsStr = JSON.stringify(g2.state.claimOptions || {});
+  ok(!optsStr.includes('chi'), '引擎不提供「吃」选项');
+  const perSeat = g2.state.claimOptions?.options || {};
+  const anyChi = Object.values(perSeat).some((arr) => Array.isArray(arr) && arr.includes('chi'));
+  ok(!anyChi, '不吃：只能碰/杠/胡');
+}
+
+// 11.5 碰牌后只能自摸胡（忻州核心规则）
+{
+  const g = new MahjongGame({
+    players: ['A','B','C','D'], options: { ...DEFAULT_OPTIONS }, rng: seededRng(13),
+  });
+  g.startRound(0);
+  // seat1 手牌听 6 筒（0x0e，6 点）
+  g.state.hands[1] = [0, 1, 2, 3, 4, 5, 9, 10, 11, 0x12, 0x13, 0x14, 0x15];
+  g.state.drawnTile[1] = null;
+  eq(g.state.hasPenged[1], false, '初始未碰牌');
+
+  // seat0 打出 3万(0x02)，seat1 有两张 3万 → 选择碰
+  g.state.hands[0] = [0x02, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24];
+  g.state.drawnTile[0] = null;
+  g.state.hands[1] = [0x02, 0x02, 0, 1, 3, 4, 5, 9, 10, 11, 0x12, 0x13, 0x14];
+  g.state.turn = 0;
+  g.discard(0, 0x02);
+  const pr = g.respond(1, 'peng');
+  ok(pr.ok, '碰牌成功');
+  eq(g.state.hasPenged[1], true, '碰牌后标记为只能自摸胡');
+
+  // 碰牌后，seat1 再遇到点炮机会 → 不应提供「胡」选项
+  g.state.hands[1] = [0, 1, 2, 3, 4, 5, 9, 10, 11, 0x12, 0x13, 0x14, 0x15];
+  g.state.hands[0] = [0x0e, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24];
+  g.state.turn = 0;
+  g.discard(0, 0x0e);
+  ok(!g.state.pendingClaims.includes(1), '碰牌后不再响应点炮胡');
+}
+
+// 11.6 明杠/暗杠倍数可自定义
+{
+  const o = { ...DEFAULT_OPTIONS, baseScore: 5, mingKongMultiplier: 3, anKongMultiplier: 4 };
+  eq(kongScore('ming', o), 150, '明杠 ×3 = 10×5×3 = 150');
+  eq(kongScore('an', o), 200, '暗杠 ×4 = 10×5×4 = 200');
+}
+
+// 11.7 特殊牌型均可胡（七小对/一条龙/十三幺）
+{
+  const yaoTiles = [0,8,0x09,0x11,0x12,0x1a,0x1b,0x1c,0x1d,0x1e,0x1f,0x20,0x21];
+  const seven = [0,0, 3,3, 6,6, 9,9, 0x12,0x12, 0x15,0x15, 0x18,0x18];
+  const dragon = [0,1,2,3,4,5,6,7,8, 0x09,0x0a,0x0b, 0x12,0x12];
+  const orphans = [...yaoTiles, 0];
+  eq(detectWinType(countTiles(seven))?.type, 'sevenPairs', '七小对可胡');
+  eq(detectWinType(countTiles(dragon))?.type, 'oneDragon', '一条龙可胡');
+  eq(detectWinType(countTiles(orphans))?.type, 'thirteenOrphans', '十三幺可胡');
+}
 
 // ============ 输出 ============
 console.log(`\n${'='.repeat(50)}`);

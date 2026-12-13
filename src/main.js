@@ -162,6 +162,7 @@ class App {
     $('#hostControls').hidden = !isHost;
     $('#copyLink').hidden = !isHost;
 
+    if (this.view) this.view.setCanEditOptions(isHost);
     if (isHost) {
       this.view.renderOptions(this.game.options, true, (key, val) => {
         this.game.options[key] = val;
@@ -235,6 +236,18 @@ class App {
         res = g.declareBuGang(seat, payload.tile);
         break;
 
+      case ACT.SET_BASE_SCORE: {
+        // 底分不设上限，只要求 ≥ 1
+        const v = Number(payload.baseScore);
+        if (!Number.isFinite(v) || v < 1) {
+          res = { ok: false, reason: '底分必须大于等于 1' };
+        } else {
+          g.options.baseScore = Math.floor(v);
+          res = { ok: true };
+        }
+        break;
+      }
+
       case ACT.NEXT_ROUND: {
         const s = g.state;
         if (s.phase !== PHASE.SETTLED) { res = { ok: false, reason: '本局还没结束' }; break; }
@@ -302,25 +315,78 @@ class App {
     this.broadcastState();
   }
 
-  /** 机器人回合驱动 */
+  /**
+   * 机器人回合驱动
+   *
+   * ⚠️ 关键：CLAIM 阶段时，`state.turn` 仍是【打出那张牌的人】，
+   * 真正要响应的是 `state.pendingClaims` 里的座位。
+   * 之前只按 turn 驱动，导致有待响应项时永远轮不到机器人 → 死锁。
+   */
   maybeBotTurn() {
     if (this.pendingBotTimer) return;
     const g = this.game;
-    if (!g || g.state.phase !== PHASE.PLAYING) return;
-    const seat = g.state.turn;
+    if (!g) return;
+    const s = g.state;
+
+    // 1) 先处理「响应」阶段：待响应的座位里若有机器人，让它决策
+    if (s.phase === PHASE.CLAIM) {
+      const pending = s.pendingClaims || [];
+      const botSeat = pending.find((seat) => this.bots.some((b) => b.seat === seat));
+      if (botSeat === undefined) return;   // 没有机器人待响应 → 等真人
+      this.pendingBotTimer = setTimeout(() => {
+        this.pendingBotTimer = null;
+        const st = g.state;
+        if (st.phase !== PHASE.CLAIM) return;
+        if (!(st.pendingClaims || []).includes(botSeat)) return;
+
+        const bot = this.bots.find((b) => b.seat === botSeat);
+        if (!bot) return;
+        const tile = st.claimOptions?.tile;
+
+        // 自摸胡
+        if (st.claimOptions?.type === 'selfWin') {
+          const chk = g.checkSelfWin(botSeat);
+          if (chk.canWin) this.applyAction(botSeat, ACT.HU, {});
+          else this.applyAction(botSeat, ACT.PASS, {});
+          return;
+        }
+
+        // 点炮响应
+        const myOptions = (g.claimOptionsBySeat || {})[botSeat] || [];
+        if (myOptions.includes('hu')) {
+          this.applyAction(botSeat, ACT.HU, {});
+          return;
+        }
+        const r = bot.respond({
+          tile,
+          hand: st.hands[botSeat],
+          options: g.options,
+        });
+        const act = r.action === 'peng' ? ACT.PENG
+          : r.action === 'gang' ? ACT.GANG
+          : r.action === 'hu' ? ACT.HU
+          : ACT.PASS;
+        this.applyAction(botSeat, act, {});
+      }, 700);
+      return;
+    }
+
+    // 2) 正常行动阶段
+    if (s.phase !== PHASE.PLAYING) return;
+    const seat = s.turn;
     const bot = this.bots.find((b) => b.seat === seat);
     if (!bot) return;
 
     this.pendingBotTimer = setTimeout(() => {
       this.pendingBotTimer = null;
-      const s = g.state;
-      if (s.phase !== PHASE.PLAYING || s.turn !== seat) return;
+      const st = g.state;
+      if (st.phase !== PHASE.PLAYING || st.turn !== seat) return;
 
-      if (s.action === 'discard' || s.drawnTile[seat] != null) {
+      if (st.action === 'discard' || st.drawnTile[seat] != null) {
         const d = bot.decide({
-          hand: s.hands[seat],
-          drawnTile: s.drawnTile[seat],
-          declaredTing: s.declaredTing[seat],
+          hand: st.hands[seat],
+          drawnTile: st.drawnTile[seat],
+          declaredTing: st.declaredTing[seat],
           options: g.options,
         });
         if (d.action === 'hu') { this.applyAction(seat, ACT.HU, {}); return; }
@@ -379,10 +445,28 @@ class App {
   // ================= 动作分发 =================
 
   onAction(action, payload) {
+    // UI 传的是字符串动作名，映射到 ACT 常量
+    const actMap = {
+      ready: ACT.READY,
+      start: ACT.START,
+      draw: ACT.DRAW,
+      discard: ACT.DISCARD,
+      peng: ACT.PENG,
+      gang: ACT.GANG,
+      hu: ACT.HU,
+      pass: ACT.PASS,
+      declareTing: ACT.DECLARE_TING,
+      anGang: ACT.AN_GANG,
+      buGang: ACT.BU_GANG,
+      nextRound: ACT.NEXT_ROUND,
+      setBaseScore: ACT.SET_BASE_SCORE,
+      callBot: ACT.CALL_BOT,
+    };
+    const act = actMap[action] || action;
     if (this.role === 'host') {
-      this.applyAction(this.mySeat, action, payload);
+      this.applyAction(this.mySeat, act, payload || {});
     } else if (this.guest) {
-      this.guest.sendAction(action, payload);
+      this.guest.sendAction(act, payload || {});
     }
   }
 

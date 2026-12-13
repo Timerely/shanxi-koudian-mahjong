@@ -11,7 +11,11 @@
 
 export const SUIT = { WAN: 0x00, TONG: 0x09, TIAO: 0x12, HONOR: 0x1b };
 
-export const TILE_COUNT = 136;
+/** 牌种类数：万/筒/条各 9 + 风 4 + 字 3 = 34 种，每种 4 张 */
+export const TILE_KINDS = 34;
+
+/** 完整牌墙张数：34 × 4 = 136 */
+export const TILE_COUNT = TILE_KINDS * 4;
 
 /** 牌的点数：万筒条 1-9，风字 10 */
 export function tilePoints(t) {
@@ -74,12 +78,21 @@ export function codeToTile(code) {
 }
 
 /** 生成一副完整的 136 张牌 */
+/**
+ * 生成一副完整的牌墙。
+ *
+ * 标准麻将：34 种牌，每种 4 张，共 136 张。
+ * 不带风时：去掉风字牌 7 种 → 27 种 × 4 = 108 张。
+ *
+ * @param {Object} opts
+ * @param {boolean} opts.withoutHonor 不带风（去掉东南西北中发白）
+ */
 export function buildWall(opts = {}) {
   const { withoutHonor = false } = opts;
   const wall = [];
-  for (let t = 0; t < TILE_COUNT; t++) {
+  for (let t = 0; t < TILE_KINDS; t++) {
     if (withoutHonor && t >= SUIT.HONOR) continue;
-    wall.push(t);
+    for (let copy = 0; copy < 4; copy++) wall.push(t);
   }
   return wall;
 }

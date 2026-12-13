@@ -104,6 +104,9 @@ export class TableView {
 
   setSeat(seat) { this.mySeat = seat; }
 
+  /** 房主可改房间设置（底分等） */
+  setCanEditOptions(v) { this.canEditOptions = !!v; }
+
   /** 渲染整个状态 */
   render(state) {
     if (!state) return;
@@ -264,10 +267,25 @@ export class TableView {
     p.innerHTML = `
       <h3>本局结算</h3>
       ${rows}
+      ${this.canEditOptions ? `
+        <label class="opt opt--inline">
+          <span>下一局底分</span>
+          <input id="nextBaseScore" type="number" min="1" value="${s.options?.baseScore ?? 5}">
+        </label>
+        <p class="hint">底分不设上限，每局开始前可调整</p>
+      ` : ''}
       <button class="btn btn--primary" id="btnNextRound">下一局</button>
     `;
     const nb = $('#btnNextRound', p);
-    if (nb) nb.addEventListener('click', () => this.handlers.onAction?.('nextRound', {}));
+    if (nb) nb.addEventListener('click', () => {
+      // 房主可在开下一局前改底分
+      const baseInput = $('#nextBaseScore', p);
+      if (baseInput && this.handlers.onAction) {
+        const v = Number(baseInput.value);
+        if (v > 0) this.handlers.onAction('setBaseScore', { baseScore: v });
+      }
+      this.handlers.onAction?.('nextRound', {});
+    });
   }
 
   /** 房间设置面板 */
@@ -277,7 +295,9 @@ export class TableView {
     if (!canEdit) { p.hidden = true; return; }
     p.hidden = false;
     const fields = [
-      { key: 'baseScore', label: '底分（每局起分）', type: 'number', min: 1, max: 100 },
+      { key: 'baseScore', label: '底分（每局起分）', type: 'number', min: 1 },
+      { key: 'mingKongMultiplier', label: '明杠倍数', type: 'number', min: 1 },
+      { key: 'anKongMultiplier', label: '暗杠倍数', type: 'number', min: 1 },
       { key: 'bringDealerBonus', label: '带庄多五分', type: 'bool' },
       { key: 'dealerSelfDrawDouble', label: '自摸庄分翻倍', type: 'bool', dep: 'bringDealerBonus' },
       { key: 'pointKongPackage', label: '点杠包杠', type: 'bool' },
@@ -286,7 +306,8 @@ export class TableView {
       { key: 'moWuHuLiu', label: '摸五胡六', type: 'bool' },
       { key: 'qingYiSeAddFan', label: '清一色一条龙加番', type: 'bool' },
       { key: 'changeTingNoKong', label: '改变听口不能杠', type: 'bool' },
-      { key: 'withoutHonor', label: '不带风', type: 'bool' },
+      { key: 'withoutHonor', label: '不带风（忻州默认带风）', type: 'bool' },
+      { key: 'pengOnlySelfDraw', label: '碰杠后只能自摸胡（忻州规则）', type: 'bool' },
       { key: 'quanZuiZi', label: '风嘴子', type: 'bool' },
     ];
     grid.innerHTML = '';

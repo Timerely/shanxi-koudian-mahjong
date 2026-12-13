@@ -120,7 +120,7 @@ console.log('=== 4. 杠牌链路 ===');
   const gr = g.declareAnGang(0, 0);
   ok(gr.ok, '暗杠成功');
   eq(g.state.kongCount[0], 1, '杠计数 +1');
-  eq(g.state.kongPoints[0], 20, '暗杠 20 分');
+  eq(g.state.kongPoints[0], 100, '暗杠 100 分（底分5 × 暗杠2倍）');
   eq(g.state.hands[0].length, 10, '暗杠后手牌 = 13-4+1 = 10');
   eq(g.drawThreshold, 7, '1 杠 → 黄庄阈值 7 垛');
 }
@@ -293,18 +293,38 @@ console.log('=== 10. 完整对局模拟 ===');
     guard++;
     const seat = g.state.turn;
     const bot = bots[seat];
-    if (g.state.phase === PHASE.CLAIM && g.state.pendingClaims.includes(seat)) {
-      const opts = g.state.claimOptions?.options || [];
-      // 简单：能胡就胡，否则过
-      const canHu = g.state.claimOptions?.type === 'selfWin'
-        ? g.checkSelfWin(seat).canWin
-        : false;
-      if (canHu) {
-        const chk = g.checkSelfWin(seat);
-        g.finishSelfWin(seat, chk.winTile, chk.winType);
-      } else {
-        g.respond(seat, 'pass');
+    // CLAIM 阶段：处理待响应座位（注意：此时 state.turn 仍是打牌的人）
+    if (g.state.phase === PHASE.CLAIM) {
+      const pending = g.state.pendingClaims.slice();
+      let handled = false;
+      for (const pseat of pending) {
+        const pbot = bots[pseat];
+        if (!pbot) continue;
+        if (g.state.claimOptions?.type === 'selfWin') {
+          const chk = g.checkSelfWin(pseat);
+          if (chk.canWin) g.finishSelfWin(pseat, chk.winTile, chk.winType);
+          else g.respond(pseat, 'pass');
+        } else {
+          const myOpts = (g.claimOptionsBySeat || {})[pseat] || [];
+          if (myOpts.includes('hu')) {
+            g.respond(pseat, 'hu');
+          } else {
+            const r = pbot.respond({
+              tile: g.state.claimOptions?.tile,
+              hand: g.state.hands[pseat],
+              options: g.options,
+            });
+            const act = r.action === 'peng' ? 'peng'
+              : r.action === 'gang' ? 'gang'
+              : r.action === 'hu' ? 'hu'
+              : 'pass';
+            g.respond(pseat, act);
+          }
+        }
+        handled = true;
+        break;
       }
+      if (!handled) { ok(false, 'CLAIM 阶段无人可响应 → 死锁'); break; }
       continue;
     }
     // 轮到某人行动
@@ -333,6 +353,7 @@ console.log('=== 10. 完整对局模拟 ===');
   eq(g.state.phase, PHASE.SETTLED, '对局正常结束');
   eq(g.state.scores.reduce((a, b) => a + b, 0), 0, '完整对局积分守恒');
   ok(g.state.history.length === 1, '结算历史记录 1 局');
+  ok(!!g.state.settlements, '结算对象存在');
   console.log(`    结束原因: ${g.state.settlements.type === 'draw' ? '流局' : '有人胡牌'}, 各家积分: ${g.state.scores.join(', ')}`);
 }
 

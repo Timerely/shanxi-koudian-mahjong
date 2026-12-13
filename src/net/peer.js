@@ -36,6 +36,7 @@ export const ACT = {
   AN_GANG: 'anGang',
   BU_GANG: 'buGang',
   NEXT_ROUND: 'nextRound',
+  SET_BASE_SCORE: 'setBaseScore',
   CALL_BOT: 'callBot',
   ROBOT_JOIN: 'robotJoin',
 };

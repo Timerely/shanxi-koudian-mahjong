@@ -48,6 +48,8 @@ export class MahjongGame {
       discardPiles: [[], [], [], []],
       drawnTile: [null, null, null, null], // 各家刚摸到的牌
       declaredTing: [false, false, false, false],
+      hasPenged: [false, false, false, false],  // 碰/杠后只能自摸胡（忻州规则）
+      passedOn: [],                               // 已过胡的牌
       tingWaits: [[], [], [], []],
       kongPoints: [0, 0, 0, 0],
       kongCount: [0, 0, 0, 0],  // 用于黄庄阈值
@@ -97,6 +99,8 @@ export class MahjongGame {
     s.discardPiles = [[], [], [], []];
     s.drawnTile = [null, null, null, null];
     s.declaredTing = [false, false, false, false];
+    s.hasPenged = [false, false, false, false];   // 碰/杠后只能自摸胡（忻州规则）
+    s.passedOn = [];                                // 已过胡的牌
     s.tingWaits = [[], [], [], []];
     s.kongPoints = [0, 0, 0, 0];
     s.kongCount = [0, 0, 0, 0];
@@ -203,7 +207,7 @@ export class MahjongGame {
       this.advanceTurn(seat);
     } else {
       s.phase = PHASE.CLAIM;
-      s.claimOptions = { type: 'claim', from: seat, tile };
+      s.claimOptions = { type: 'claim', from: seat, tile, options: this.claimOptionsBySeat || {} };
     }
     return { ok: true };
   }
@@ -240,8 +244,11 @@ export class MahjongGame {
         const counts = countTiles(test);
         const type = detectWinType(counts);
         if (type && isPointAllowed(points, false, this.options)) {
-          // 报听后过胡的牌不能被点炮胡 —— 这里需玩家状态
-          if (!(s.declaredTing[seat] && s.passedOn.includes(tile))) {
+          // 已报听且过胡的牌不能再被点炮胡
+          const passedThis = (s.passedOn || []).includes(tile);
+          // 忻州规则：碰牌/杠牌后只能自摸胡
+          const claimedAlready = this.options.pengOnlySelfDraw && s.hasPenged[seat];
+          if (!(s.declaredTing[seat] && passedThis) && !claimedAlready) {
             options.push('hu');
           }
         }
@@ -249,7 +256,12 @@ export class MahjongGame {
       if (options.length) claims.push({ seat, options });
     }
     s.pendingClaims = claims.map((c) => c.seat);
-    s.claimOptions = s.pendingClaims.length ? { type: 'claim', from: fromSeat, tile } : null;
+    // 记录每家的可选项，供 respond() 校验与 UI 渲染
+    this.claimOptionsBySeat = {};
+    for (const c of claims) this.claimOptionsBySeat[c.seat] = c.options;
+    s.claimOptions = s.pendingClaims.length
+      ? { type: 'claim', from: fromSeat, tile, options: this.claimOptionsBySeat }
+      : null;
   }
 
   /**
@@ -262,6 +274,12 @@ export class MahjongGame {
     if (s.phase !== PHASE.CLAIM) return { ok: false, reason: '当前没有待响应的操作' };
     if (!s.pendingClaims.includes(seat)) return { ok: false, reason: '不需要你响应' };
     const { from, tile } = s.claimOptions;
+
+    // 本家在该次响应中实际可用的选项
+    const myOptions = (this.claimOptionsBySeat || {})[seat] || [];
+    if (action !== 'pass' && !myOptions.includes(action)) {
+      return { ok: false, reason: `当前不能${action === 'hu' ? '胡' : action === 'peng' ? '碰' : '杠'}` };
+    }
 
     if (action === 'hu') {
       const hand = s.hands[seat];
@@ -278,9 +296,6 @@ export class MahjongGame {
     }
 
     if (action === 'peng' || action === 'gang') {
-      // 优先级：胡 > 碰/杠。若有更高优先的可选项，强制处理
-      const myClaim = s.pendingClaims.find((x) => x === seat);
-      void myClaim;
       const hand = s.hands[seat];
       const n = hand.filter((t) => t === tile).length;
       if (action === 'peng' && n < 2) return { ok: false, reason: '不能碰' };
@@ -304,6 +319,8 @@ export class MahjongGame {
       }
       if (action === 'peng') {
         s.melds[seat].push({ type: 'peng', tile });
+        // 忻州规则：碰牌后只能自摸胡
+        if (this.options.pengOnlySelfDraw) s.hasPenged[seat] = true;
         s.turn = seat;
         s.phase = PHASE.PLAYING;
         s.action = TURN.DISCARD;
@@ -316,6 +333,8 @@ export class MahjongGame {
         const sc = kongScore(isAn ? 'an' : 'ming', this.options);
         s.kongPoints[seat] += sc;
         s.kongCount[seat] += 1;
+        // 忻州规则：杠牌后同样只能自摸胡
+        if (this.options.pengOnlySelfDraw) s.hasPenged[seat] = true;
         s.drawnTile[seat] = drawT;
         if (drawT !== null) hand.push(drawT);
         s.turn = seat;
@@ -362,6 +381,8 @@ export class MahjongGame {
     const sc = kongScore('an', this.options);
     s.kongPoints[seat] += sc;
     s.kongCount[seat] += 1;
+    // 忻州规则：杠牌后只能自摸胡
+    if (this.options.pengOnlySelfDraw) s.hasPenged[seat] = true;
     const drawT = this.drawTile();
     if (drawT !== null) hand.push(drawT);
     s.drawnTile[seat] = drawT;
@@ -382,6 +403,8 @@ export class MahjongGame {
     meld.type = 'buGang';
     s.kongPoints[seat] += kongScore('ming', this.options);
     s.kongCount[seat] += 1;
+    // 忻州规则：杠牌后只能自摸胡
+    if (this.options.pengOnlySelfDraw) s.hasPenged[seat] = true;
     const drawT = this.drawTile();
     if (drawT !== null) hand.push(drawT);
     s.drawnTile[seat] = drawT;
@@ -488,6 +511,8 @@ export class MahjongGame {
       melds: s.melds.map((m) => m.slice()),
       discardPiles: s.discardPiles.map((p) => p.slice()),
       declaredTing: s.declaredTing.slice(),
+      hasPenged: s.hasPenged.slice(),   // 碰/杠后只能自摸胡（UI 提示用）
+      passedOn: (s.passedOn || []).slice(),
       tingWaits: s.tingWaits.map((w) => w.slice()),
       kongPoints: s.kongPoints.slice(),
       kongCount: s.kongCount.slice(),
