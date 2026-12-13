@@ -600,18 +600,25 @@ input:focus, select:focus { border-color: var(--gold); }
   .panel { max-height: 34vh; }
 }
 
-/* 上家座位卡：放在牌桌左上角，不遮挡弃牌区 */
-.board__top-seat {
-  position: absolute;
-  left: 8px;
-  top: 8px;
-  width: 168px;
-  z-index: 3;
+/* 对家（上家）玩家信息：独立一行，横跨顶部，不遮挡弃牌区 */
+.board__across {
+  flex-shrink: 0;
+  display: flex;
+  justify-content: center;
+  padding: 2px 0 4px;
 }
-.board__top-seat .seat-card {
+.board__across .seat-card {
+  width: min(100%, 460px);
   background: rgba(0, 0, 0, .3);
-  padding: 6px 7px;
+  padding: 5px 8px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
+.board__across .seat-card__head { flex-direction: row; align-items: center; gap: 6px; }
+.board__across .seat-card__score { margin: 0; font-size: 15px; }
+.board__across .seat-card__melds { margin: 0; }
+.board__across .mini-back { margin: 0; }
 
 /* 自己的座位卡：放在底部手牌行左侧，横向排布 */
 .board__self-seat {

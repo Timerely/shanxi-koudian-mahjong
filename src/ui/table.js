@@ -169,18 +169,20 @@ export class TableView {
           <!-- 左侧玩家 -->
           <div class="board__side board__side--left" id="sideLeft"></div>
 
-          <!-- 中央：弃牌区（上家座位卡绝对定位叠在上边缘） -->
+          <!-- 中央：弃牌区（对家座位卡独立成列，不遮挡弃牌） -->
           <div class="board__center">
             <div class="board__center-area">
               <div class="discard-area" id="discards"></div>
               <div class="center-msg" id="centerMsg"></div>
             </div>
-            <div class="board__top-seat" id="seatAcross"></div>
           </div>
 
           <!-- 右侧玩家 -->
           <div class="board__side board__side--right" id="sideRight"></div>
         </div>
+
+        <!-- 对家（上家）玩家信息：单独一行放在顶部 HUD 下方 -->
+        <div class="board__across" id="seatAcross"></div>
 
         <!-- 自己手牌 + 操作 -->
         <div class="board__hand">
