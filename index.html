@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>山西扣点麻将 · 忻州</title>
+<meta name="description" content="山西扣点麻将（忻州地区规则）四人在线对战，H5 版">
+<link rel="stylesheet" href="./src/style.css">
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script type="module" src="./src/main.js"></script>
+</head>
+<body>
+
+<!-- ============ 大厅 ============ -->
+<div id="lobby" class="screen">
+  <div class="lobby">
+    <header class="lobby__head">
+      <h1>山西扣点麻将</h1>
+      <p class="sub">忻州地区规则 · 四人在线 · 纯积分</p>
+    </header>
+
+    <div class="card">
+      <label class="field">
+        <span>昵称</span>
+        <input id="lobbyName" type="text" maxlength="12" placeholder="你的名字">
+      </label>
+
+      <div class="tabs">
+        <button class="tab tab--active" data-tab="create">创建房间</button>
+        <button class="tab" data-tab="join">加入房间</button>
+      </div>
+
+      <div class="tabpane tabpane--active" data-pane="create">
+        <label class="field">
+          <span>底分（每局起分）</span>
+          <input id="lobbyBase" type="number" min="1" max="100" value="1">
+        </label>
+        <p class="hint">底分可在房间内随时调整</p>
+        <button id="btnCreate" class="btn btn--primary btn--block">创建房间</button>
+      </div>
+
+      <div class="tabpane" data-pane="join">
+        <label class="field">
+          <span>房间号</span>
+          <input id="joinCode" type="text" inputmode="numeric" maxlength="6" placeholder="6 位数字">
+        </label>
+        <button id="btnJoin" class="btn btn--primary btn--block">加入房间</button>
+        <div id="rejoinInfo" class="rejoin" hidden>
+          <p>上次房间：<b id="rejoinCode"></b></p>
+          <button id="btnRejoin" class="btn btn--ghost btn--block">重新加入</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>积分榜</h2>
+      <div id="lobbyLeaderboard" class="lb"></div>
+    </div>
+
+    <details class="card rules">
+      <summary>玩法规则（忻州扣点）</summary>
+      <ul>
+        <li>136 张牌，可碰可杠<b>不可吃</b></li>
+        <li><b>必须报听才能胡牌</b>，听口须含 6 点及以上</li>
+        <li>点数：一~九条 = 1~9 点，风字牌 = 10 点</li>
+        <li>胡牌得分 = 牌的点数 × 底分 × 番数；自摸 ×2、暗杠 ×2</li>
+        <li>未报听被点炮 → <b>一包三</b>（独付三家）；已报听 → 三家均摊</li>
+        <li>七小对/清一色/一条龙/十三幺 等特殊牌型按最大倍数算，不叠加</li>
+        <li>庄家胡牌连庄；荒庄有杠则下家坐庄</li>
+      </ul>
+      <p class="hint">完整规则见仓库 <code>docs/RULES-xinzhou-koudian.md</code></p>
+    </details>
+  </div>
+</div>
+
+<!-- ============ 房间 ============ -->
+<div id="room" class="screen" hidden>
+  <div class="room">
+    <div class="room__bar">
+      <span class="pill pill--code">房间 <b id="roomCodeLabel"></b></span>
+      <button id="copyLink" class="btn btn--tiny">复制链接</button>
+      <span class="spacer"></span>
+      <button id="btnCallBot" class="btn btn--tiny">📞 呼叫机器人</button>
+      <button id="btnStart" class="btn btn--tiny btn--primary">开始</button>
+    </div>
+    <div id="hostControls" class="host-controls" hidden></div>
+    <div id="tableRoot" class="table-root"></div>
+  </div>
+</div>
+
+<div id="toastBox" class="toast-box"></div>
+
+<script>
+  // 大厅 tab 切换
+  document.addEventListener('click', (e) => {
+    const tab = e.target.closest('.tab');
+    if (!tab) return;
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('tab--active'));
+    document.querySelectorAll('.tabpane').forEach(p => p.classList.remove('tabpane--active'));
+    tab.classList.add('tab--active');
+    document.querySelector(`[data-pane="${tab.dataset.tab}"]`)?.classList.add('tabpane--active');
+  });
+</script>
+</body>
+</html>
