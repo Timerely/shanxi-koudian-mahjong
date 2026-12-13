@@ -120,8 +120,9 @@ eq(r1.deltas[2], -4, '自摸 6 点：闲家 -4');
 eq(r1.deltas[3], -4, '自摸 6 点：闲家 -4');
 eq(r1.deltas.reduce((a,b)=>a+b,0), 0, '自摸零和');
 
-// 未报听点炮 → 一包三：由点炮者独付全部胡分
-// 注意：「一包三」改变的是【谁付】，不是【付多少】——胡家依然只赢 total 分
+// 未报听点炮 → 一包三：点炮者一人付全部三家
+// 任总 2026-12-13 确认：「点炮者一人付全部三家」
+// 即胡家赢 3 份（已报听三家均摊时只赢 1 份）
 const r2 = settleRound({
   winners: [0], winner: 0, cannonSeat: 1, selfDraw: false,
   winTile: 0x0e, winType: 'standard',
@@ -129,10 +130,11 @@ const r2 = settleRound({
   options: opts, dealer: 2,
 });
 eq(r2.isOnePackageThree, true, '未报听点炮 = 一包三');
-eq(r2.deltas[1], -6, '一包三：点炮者独付 -6');
+eq(r2.deltas[1], -18, '一包三：点炮者独付 -18（6分 × 3家）');
 eq(r2.deltas[2], 0, '一包三：其他闲家不付');
 eq(r2.deltas[3], 0, '一包三：其他闲家不付');
-eq(r2.deltas[0], 6, '一包三：胡家 +6');
+eq(r2.deltas[0], 18, '一包三：胡家 +18（赢 3 份）');
+eq(r2.deltas.reduce((a, b) => a + b, 0), 0, '一包三零和');
 
 // 已报听点炮 → 三家均摊
 // 注意：判断的是【点炮者 seat1】是否已报听
@@ -150,13 +152,25 @@ eq(r3.deltas[3], -2, '已报听：三家均摊各 -2');
 eq(r3.deltas[0], 6, '已报听：胡家 +6');
 
 // 一条龙点炮 ×2：6 点 × 2 倍 = 12
+// 情形 A：已报听 → 三家均摊，胡家 +12，各付 4
 const r4 = settleRound({
   winners: [0], winner: 0, cannonSeat: 1, selfDraw: false,
   winTile: 0x0e, winType: 'oneDragon',
-  declaredTing: [true,false,false,false], kongPoints: [0,0,0,0],
+  declaredTing: [false,true,false,false], kongPoints: [0,0,0,0],
   options: opts, dealer: 2,
 });
-eq(r4.deltas[0], 12, '一条龙点炮 ×2：胡家 +12');
+eq(r4.deltas[0], 12, '一条龙点炮 ×2（已报听·均摊）：胡家 +12');
+eq(r4.deltas[1], -4, '一条龙点炮 ×2（已报听·均摊）：各家 -4');
+
+// 情形 B：未报听 → 一包三，胡家赢 3 份 = 12×3 = 36
+const r4b = settleRound({
+  winners: [0], winner: 0, cannonSeat: 1, selfDraw: false,
+  winTile: 0x0e, winType: 'oneDragon',
+  declaredTing: [false,false,false,false], kongPoints: [0,0,0,0],
+  options: opts, dealer: 2,
+});
+eq(r4b.deltas[0], 36, '一条龙点炮 ×2（一包三）：胡家 +36');
+eq(r4b.deltas[1], -36, '一条龙点炮 ×2（一包三）：点炮者 -36');
 
 // 豪华七小对自摸：6 点 × 8 倍（点炮番数）× 自摸 ×2 = 96
 // 规则原文「豪华七小对（点炮八倍，自摸十六倍）」→ 自摸总倍数 = 8×2 = 16

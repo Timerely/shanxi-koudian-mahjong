@@ -195,8 +195,10 @@ console.log('=== 7. 点炮胡 ===');
 
   const res = g.finishCannonWin(0, 1, 0x19, 'standard');
   eq(res.isOnePackageThree, true, '未报听点炮 = 一包三');
-  eq(res.deltas[1], -8, '点炮者独付 -8（8 点点炮）');
+  eq(res.deltas[1], -24, '点炮者独付 -24（8分 × 3家）');
   eq(res.deltas[2], 0, '其他闲家不付');
+  eq(res.deltas[3], 0, '其他闲家不付');
+  eq(res.deltas[0], 24, '胡家 +24（赢 3 份）');
   eq(res.deltas.reduce((a, b) => a + b, 0), 0, '点炮结算零和');
 }
 

@@ -173,12 +173,16 @@ export function settleRound(p) {
   } else {
     // 点炮
     if (isOnePackageThree) {
-      // 未报听 → 点炮者一包三：由点炮者独付全部胡分
-      // 注意：胡牌者依然只赢 total 分（三家均摊时三家各付 total/3，共 total）
-      // “一包三”改变的是【谁来付】，不是【付多少】
-      deltas[cannonSeat] -= total;
-      deltas[winner] += total;
-      detail.push({ from: cannonSeat, to: winner, amount: total, type: 'cannonOnePackageThree' });
+      // 未报听 → 点炮者一包三：一人付全部三家
+      // 任总 2026-12-13 确认：「点炮者一人付全部三家」
+      //
+      // 语义：点炮者代替另外三家全额买单。
+      //   - 已报听三家均摊：胡家赢 1 份（total），三家各付 total/3
+      //   - 未报听一包三  ：胡家赢 3 份（total×3），全部由点炮者一个人付
+      const total3 = total * 3;
+      deltas[cannonSeat] -= total3;
+      deltas[winner] += total3;
+      detail.push({ from: cannonSeat, to: winner, amount: total3, type: 'cannonOnePackageThree' });
     } else {
       // 已报听 → 三家均摊（胡牌者之外的三家，其中点炮者也参与均摊）
       const others = [];
