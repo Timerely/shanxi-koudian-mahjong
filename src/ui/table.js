@@ -154,7 +154,11 @@ export class TableView {
         </div>
         <div class="seat__score">${s.scores?.[i] ?? 0} 分</div>
         <div class="seat__melds">${melds}</div>
-        <div class="seat__hand-count">${s.hands?.[i] ?? 0} 张</div>
+        <div class="seat__hand-count">${
+          Array.isArray(s.hands?.[i])
+            ? `${s.hands[i].length} 张`
+            : `${s.hands?.[i] ?? 0} 张`
+        }</div>
       `;
       this.el.seats.appendChild(div);
     }
