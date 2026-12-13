@@ -146,7 +146,8 @@ class App {
     $('#lobby').hidden = true;
     $('#room').hidden = false;
     $('#roomCodeLabel').textContent = this.roomCode;
-    $('#roomLink').textContent = `${location.origin}${location.pathname}?room=${this.roomCode}`;
+    const linkEl = $('#roomLink');
+    if (linkEl) linkEl.textContent = `${location.origin}${location.pathname}?room=${this.roomCode}`;
 
     if (!this.view) {
       this.view = new TableView($('#tableRoot'), {

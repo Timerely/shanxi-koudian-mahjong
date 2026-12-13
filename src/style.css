@@ -348,3 +348,9 @@ input:focus, select:focus { border-color: var(--gold); }
   .tile__top { font-size: 13px; }
   .tile__bot { font-size: 9px; }
 }
+
+.room__link {
+  font-size: 11px;
+  margin-bottom: 8px;
+  word-break: break-all;
+}
