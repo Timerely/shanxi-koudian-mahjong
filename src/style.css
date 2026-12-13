@@ -173,6 +173,8 @@ input:focus, select:focus { border-color: var(--gold); }
   flex: 1;
   min-height: 0;
   padding: 0 8px 8px;
+  display: flex;
+  flex-direction: column;
 }
 
 .board {
@@ -212,8 +214,9 @@ input:focus, select:focus { border-color: var(--gold); }
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: 132px 1fr 132px;
-  gap: 8px;
+  grid-template-columns: 128px 1fr 128px;
+  grid-template-rows: 1fr auto;
+  gap: 6px 8px;
 }
 
 .board__side {
@@ -226,9 +229,10 @@ input:focus, select:focus { border-color: var(--gold); }
 
 .board__center {
   min-width: 0;
+  min-height: 0;
   display: grid;
-  grid-template-rows: auto 1fr auto;
-  gap: 6px;
+  grid-template-rows: auto 1fr;
+  gap: 5px;
 }
 
 /* ---------- 玩家卡片 ---------- */
@@ -294,7 +298,7 @@ input:focus, select:focus { border-color: var(--gold); }
   flex-direction: column;
   background: rgba(0, 0, 0, .16);
   border-radius: 12px;
-  padding: 6px;
+  padding: 5px;
   position: relative;
 }
 
@@ -307,12 +311,16 @@ input:focus, select:focus { border-color: var(--gold); }
   gap: 4px;
 }
 
+/* 四个弃牌分区：各自独立、加边框，与中央留出空隙 */
 .discard-pile {
   display: flex; flex-wrap: wrap; gap: 2px;
   align-content: flex-start;
   overflow: hidden;
-  padding: 2px;
+  padding: 3px;
   border-radius: 6px;
+  background: rgba(0, 0, 0, .14);
+  border: 1px solid rgba(255, 255, 255, .05);
+  min-height: 0;
 }
 .discard-pile__empty {
   display: block; width: 100%; height: 4px;
@@ -333,23 +341,30 @@ input:focus, select:focus { border-color: var(--gold); }
 /* ---------- 底部手牌 ---------- */
 
 .board__hand {
+  grid-column: 1 / -1;
+  grid-row: 2;
   flex-shrink: 0;
-  padding-top: 6px;
+  padding-top: 5px;
   border-top: 1px solid rgba(212, 175, 55, .16);
+  background: linear-gradient(180deg, rgba(0, 0, 0, .12) 0%, rgba(0, 0, 0, .3) 100%);
+  border-radius: 0 0 12px 12px;
 }
 
 .hand {
-  display: flex; flex-wrap: wrap; gap: 3px; justify-content: center;
-  min-height: 66px; align-items: flex-end;
+  display: flex; flex-wrap: nowrap; gap: 3px; justify-content: center;
+  min-height: 62px; align-items: flex-end;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-bottom: 2px;
 }
 .hand--ting .tile--down { cursor: not-allowed; }
 
 .hand-actions {
   display: flex; gap: 10px; justify-content: center;
-  margin-top: 8px; flex-wrap: wrap; min-height: 38px;
+  margin-top: 6px; flex-wrap: wrap; min-height: 36px;
 }
 .hand-actions .btn {
-  min-width: 62px; padding: 9px 18px; font-size: 15px;
+  min-width: 62px; padding: 8px 18px; font-size: 15px;
   border-radius: 20px;
 }
 
