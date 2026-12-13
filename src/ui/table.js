@@ -21,6 +21,9 @@ import { tileName, tileCode, tilePoints, SUIT } from '../core/tiles.js?v=2026121
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
+/** 各座位的方位标签（相对庄家） */
+const DIRS = { 0: '下家', 1: '右家', 2: '对家', 3: '左家' };
+
 /** 筒子的圆点排布（1-9 筒的传统图案） */
 const TONG_DOTS = {
   1: [[50, 50]],
@@ -300,7 +303,6 @@ export class TableView {
     this.el.discards.innerHTML = '';
     const across = (s.dealer + 2) % 4;
     const order = [across, (s.dealer + 3) % 4, this.mySeat, (s.dealer + 1) % 4];
-    const labels = { 0: '下', 1: '右', 2: '上', 3: '左' };
     for (const seat of order) {
       const pile = document.createElement('div');
       pile.className = 'discard-pile';
@@ -316,9 +318,10 @@ export class TableView {
         pile.innerHTML = '<span class="discard-pile__empty"></span>';
       }
       pile.dataset.seat = seat;
+      // 方位标签：相对于庄家逆时针排列
+      pile.dataset.label = DIRS[seat] || '';
       this.el.discards.appendChild(pile);
     }
-    void labels;
   }
 
   renderHand(s) {
