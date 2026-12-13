@@ -6,7 +6,7 @@
  *   - 客户端（guest）：只发意图，渲染收到的状态
  */
 
-import { MahjongGame, PHASE } from './core/game.js?v=20261213-3';
+import { MahjongGame, PHASE, TURN } from './core/game.js?v=20261213-3';
 import { RobotBot, randomBotName } from './core/bot.js?v=20261213-3';
 import { HostPeer, GuestPeer, MSG, ACT, makeRoomCode, saveSession, loadSession, clearSession } from './net/peer.js?v=20261213-3';
 import { ScoreStore } from './data/store.js?v=20261213-3';
@@ -383,7 +383,9 @@ class App {
       const st = g.state;
       if (st.phase !== PHASE.PLAYING || st.turn !== seat) return;
 
-      if (st.action === 'discard' || st.drawnTile[seat] != null) {
+      // 已摸到牌（手上有牌可打）→ 决策出牌 / 报听 / 胡
+      const hasDrawn = st.drawnTile[seat] != null;
+      if (hasDrawn || st.action === TURN.DISCARD) {
         const d = bot.decide({
           hand: st.hands[seat],
           drawnTile: st.drawnTile[seat],
@@ -394,6 +396,7 @@ class App {
         if (d.action === 'declareTing') { this.applyAction(seat, ACT.DECLARE_TING, {}); return; }
         this.applyAction(seat, ACT.DISCARD, { tile: d.tile });
       } else {
+        // 还没摸牌 → 先摸牌
         this.applyAction(seat, ACT.DRAW, {});
       }
     }, 800);
