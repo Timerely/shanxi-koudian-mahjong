@@ -1,7 +1,19 @@
 /**
- * UI —— 牌桌渲染 + 事件绑定
+ * UI —— 横屏牌桌渲染（参考欢乐麻将布局）
  *
- * 纯 DOM，无框架依赖（GitHub Pages 静态托管友好）
+ * 布局（横屏，四方座位）：
+ *   ┌─────────────────────────────────────────┐
+ *   │  对家（上）      剩余牌/局数/底分         │
+ *   │  左家        弃牌区（中央）      右家    │
+ *   │              自己的手牌 + 操作按钮       │
+ *   │  下家（自己，座位信息）                  │
+ *   └─────────────────────────────────────────┘
+ *
+ * 麻将牌按真实麻将绘制：
+ *   - 象牙白牌面 + 上方花色条
+ *   - 万/筒/条 用数字 + 花色字，筒画圆点，条画竹节
+ *   - 风牌（东南西北）/ 字牌（中发白）单字大号
+ *   - 牌背为竹绿色
  */
 
 import { tileName, tileCode, tilePoints, SUIT } from '../core/tiles.js?v=20261213-3';
@@ -9,42 +21,124 @@ import { tileName, tileCode, tilePoints, SUIT } from '../core/tiles.js?v=2026121
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
-/** 创建一张牌的 DOM */
+/** 筒子的圆点排布（1-9 筒的传统图案） */
+const TONG_DOTS = {
+  1: [[50, 50]],
+  2: [[50, 22], [50, 78]],
+  3: [[28, 25], [50, 50], [72, 75]],
+  4: [[32, 30], [68, 30], [32, 70], [68, 70]],
+  5: [[30, 28], [70, 28], [50, 50], [30, 72], [70, 72]],
+  6: [[32, 25], [68, 25], [32, 50], [68, 50], [32, 75], [68, 75]],
+  7: [[28, 20], [50, 38], [72, 20], [32, 58], [68, 58], [40, 80], [60, 80]],
+  8: [[32, 18], [68, 18], [32, 40], [68, 40], [32, 62], [68, 62], [40, 84], [60, 84]],
+  9: [[30, 20], [70, 20], [30, 50], [70, 50], [30, 80], [70, 80], [50, 35], [50, 65], [50, 50]],
+};
+
+/**
+ * 绘制一张麻将牌
+ * @param {number|null} t 牌值，null 表示牌背
+ * @param {Object} opts { small, down, points, side }
+ */
 export function renderTile(t, opts = {}) {
   const el = document.createElement('div');
   el.className = 'tile';
+
   if (t === null || t === undefined) {
     el.classList.add('tile--back');
     return el;
   }
+
   const g = t >= SUIT.HONOR ? 3 : Math.floor(t / 9);
+  const rank = t >= SUIT.HONOR ? -1 : t % 9;
   el.classList.add(`tile--g${g}`);
   if (opts.small) el.classList.add('tile--small');
   if (opts.down) {
     el.classList.add('tile--down');
     return el;
   }
-  const name = tileName(t);
-  el.innerHTML = `<span class="tile__top">${name[0]}</span><span class="tile__bot">${name.slice(1)}</span>`;
+
+  const face = document.createElement('div');
+  face.className = 'tile__face';
+
+  if (g === 3) {
+    // 风牌 / 字牌：大号单字
+    const honor = document.createElement('span');
+    honor.className = `tile__honor tile__honor--${t >= 0x1f ? 'dragon' : 'wind'}`;
+    honor.textContent = tileName(t);
+    face.appendChild(honor);
+  } else if (g === 1) {
+    // 筒：画圆点
+    const dots = document.createElement('div');
+    dots.className = 'tile__tong';
+    const layout = TONG_DOTS[rank + 1] || [];
+    for (const [x, y] of layout) {
+      const d = document.createElement('span');
+      d.className = 'tile__dot';
+      d.style.left = `${x}%`;
+      d.style.top = `${y}%`;
+      dots.appendChild(d);
+    }
+    face.appendChild(dots);
+  } else if (g === 2) {
+    // 条：画竹节
+    const bamboo = document.createElement('div');
+    bamboo.className = 'tile__tiao';
+    const count = rank + 1;
+    const positions = {
+      1: [[50, 50]],
+      2: [[50, 28], [50, 72]],
+      3: [[26, 24], [50, 50], [74, 76]],
+      4: [[30, 28], [70, 28], [30, 72], [70, 72]],
+      5: [[50, 22], [28, 50], [72, 50], [30, 78], [70, 78]],
+      6: [[30, 26], [70, 26], [30, 50], [70, 50], [30, 74], [70, 74]],
+      7: [[50, 16], [26, 38], [74, 38], [26, 62], [74, 62], [50, 60], [50, 86]],
+      8: [[28, 22], [72, 22], [28, 44], [72, 44], [28, 66], [72, 66], [50, 55], [50, 85]],
+      9: [[28, 20], [72, 20], [28, 44], [72, 44], [28, 68], [72, 68], [28, 90], [72, 90], [50, 44]],
+    };
+    const layout = positions[count] || [];
+    for (const [x, y] of layout) {
+      const b = document.createElement('span');
+      b.className = 'tile__bamboo';
+      b.style.left = `${x}%`;
+      b.style.top = `${y}%`;
+      bamboo.appendChild(b);
+    }
+    face.appendChild(bamboo);
+  } else {
+    // 万：上数字下「万」
+    const num = document.createElement('span');
+    num.className = 'tile__num';
+    num.textContent = ['一', '二', '三', '四', '五', '六', '七', '八', '九'][rank];
+    const suit = document.createElement('span');
+    suit.className = 'tile__suit';
+    suit.textContent = '万';
+    face.appendChild(num);
+    face.appendChild(suit);
+  }
+
+  el.appendChild(face);
+
+  // 牌顶花色条
+  const bar = document.createElement('div');
+  bar.className = 'tile__bar';
+  el.appendChild(bar);
+
   if (opts.points) {
     const p = document.createElement('span');
     p.className = 'tile__pts';
     p.textContent = tilePoints(t);
     el.appendChild(p);
   }
+
   el.dataset.tile = t;
   el.dataset.code = tileCode(t);
   return el;
 }
 
 /**
- * 牌桌主渲染
+ * 牌桌主渲染（横屏）
  */
 export class TableView {
-  /**
-   * @param {HTMLElement} root
-   * @param {Object} handlers { onAction, onReady, onStart, onCallBot, onOptionChange }
-   */
   constructor(root, handlers = {}) {
     this.root = root;
     this.handlers = handlers;
@@ -55,33 +149,50 @@ export class TableView {
 
   build() {
     this.root.innerHTML = `
-      <div class="table">
-        <div class="table__top">
-          <div class="table__info">
-            <span id="roomCode" class="pill"></span>
-            <span id="roundNo" class="pill"></span>
-            <span id="wallCount" class="pill"></span>
+      <div class="board">
+        <!-- 顶部信息条 -->
+        <div class="board__top">
+          <span class="hud" id="roomCode"></span>
+          <span class="hud" id="roundNo"></span>
+          <span class="hud" id="wallCount"></span>
+          <span class="hud hud--base" id="baseInfo"></span>
+          <span class="board__top-right">
+            <span class="hud hud--dealer" id="dealerInfo"></span>
+          </span>
+        </div>
+
+        <!-- 牌桌主体：左 / 中 / 右 -->
+        <div class="board__body">
+          <!-- 左侧玩家 -->
+          <div class="board__side board__side--left" id="sideLeft"></div>
+
+          <!-- 中央：上家 + 弃牌区 + 下家 -->
+          <div class="board__center">
+            <div class="board__top-seat" id="seatAcross"></div>
+            <div class="board__center-area">
+              <div class="discard-area" id="discards"></div>
+              <div class="center-msg" id="centerMsg"></div>
+            </div>
+            <div class="board__bottom-seat" id="seatSelf"></div>
           </div>
-          <div class="table__scores" id="scoreBar"></div>
+
+          <!-- 右侧玩家 -->
+          <div class="board__side board__side--right" id="sideRight"></div>
         </div>
 
-        <div class="table__seats" id="seats"></div>
-
-        <div class="table__center">
-          <div class="discards" id="discards"></div>
-          <div class="center-msg" id="centerMsg"></div>
-        </div>
-
-        <div class="table__bottom">
+        <!-- 自己手牌 + 操作 -->
+        <div class="board__hand">
           <div class="hand" id="myHand"></div>
           <div class="hand-actions" id="handActions"></div>
         </div>
 
+        <!-- 设置面板 -->
         <div class="panel panel--opts" id="optsPanel" hidden>
           <h3>房间设置</h3>
           <div class="opts-grid" id="optsGrid"></div>
         </div>
 
+        <!-- 结算面板 -->
         <div class="panel panel--settlement" id="settlePanel" hidden></div>
       </div>
     `;
@@ -90,8 +201,12 @@ export class TableView {
       roomCode: $('#roomCode', this.root),
       roundNo: $('#roundNo', this.root),
       wallCount: $('#wallCount', this.root),
-      scoreBar: $('#scoreBar', this.root),
-      seats: $('#seats', this.root),
+      baseInfo: $('#baseInfo', this.root),
+      dealerInfo: $('#dealerInfo', this.root),
+      sideLeft: $('#sideLeft', this.root),
+      sideRight: $('#sideRight', this.root),
+      seatAcross: $('#seatAcross', this.root),
+      seatSelf: $('#seatSelf', this.root),
       discards: $('#discards', this.root),
       centerMsg: $('#centerMsg', this.root),
       myHand: $('#myHand', this.root),
@@ -107,12 +222,11 @@ export class TableView {
   /** 房主可改房间设置（底分等） */
   setCanEditOptions(v) { this.canEditOptions = !!v; }
 
-  /** 渲染整个状态 */
   render(state) {
     if (!state) return;
     this.state = state;
     this.renderInfo(state);
-    this.renderSeats(state);
+    this.renderPlayers(state);
     this.renderDiscards(state);
     this.renderHand(state);
     this.renderActions(state);
@@ -123,80 +237,109 @@ export class TableView {
     this.el.roomCode.textContent = `房间 ${s.roomCode || ''}`;
     this.el.roundNo.textContent = `第 ${s.roundNo} 局`;
     this.el.wallCount.textContent = `余 ${s.wallRemaining} 张`;
+    this.el.baseInfo.textContent = `底分 ${s.options?.baseScore ?? 5}`;
+    const dealerName = s.players?.[s.dealer] || `座位${s.dealer + 1}`;
+    this.el.dealerInfo.textContent = `庄家：${dealerName}`;
   }
 
-  renderSeats(s) {
-    this.el.seats.innerHTML = '';
-    for (let i = 0; i < 4; i++) {
-      const isMe = i === this.mySeat;
-      const div = document.createElement('div');
-      div.className = 'seat';
-      if (i === s.dealer) div.classList.add('seat--dealer');
-      if (i === s.turn) div.classList.add('seat--turn');
-      if (s.winners.includes(i)) div.classList.add('seat--winner');
+  /** 渲染四方玩家（对家/左家/右家/自己） */
+  renderPlayers(s) {
+    const across = (s.dealer + 2) % 4;
+    const left = (s.dealer + 3) % 4;
+    const right = (s.dealer + 1) % 4;
 
-      const name = s.players?.[i] || (isMe ? '我' : `座位${i + 1}`);
-      const tags = [];
-      if (i === s.dealer) tags.push('<span class="tag tag--dealer">庄</span>');
-      if (s.declaredTing[i]) tags.push('<span class="tag tag--ting">听</span>');
-      if (s.kongCount[i]) tags.push(`<span class="tag">杠${s.kongCount[i]}</span>`);
+    this.el.seatAcross.innerHTML = this.seatCard(s, across, 'seat-card--across');
+    this.el.sideLeft.innerHTML = this.seatCard(s, left, 'seat-card--left');
+    this.el.sideRight.innerHTML = this.seatCard(s, right, 'seat-card--right');
+    this.el.seatSelf.innerHTML = this.seatCard(s, this.mySeat, 'seat-card--self');
+  }
 
-      const melds = (s.melds[i] || []).map((m) => {
-        const cls = m.type === 'anGang' ? 'meld meld--an' : 'meld';
-        const nm = m.type === 'peng' ? '碰' : m.type === 'gang' ? '杠' : m.type === 'buGang' ? '补杠' : '暗杠';
-        return `<div class="${cls}"><span class="meld__label">${nm}</span><span class="meld__tile">${tileName(m.tile)}</span></div>`;
-      }).join('');
+  /** 单个玩家卡片 */
+  seatCard(s, seat, cls) {
+    const isMe = seat === this.mySeat;
+    const name = s.players?.[seat] || `座位${seat + 1}`;
+    const tags = [];
+    if (seat === s.dealer) tags.push('<span class="tag tag--dealer">庄</span>');
+    if (s.declaredTing?.[seat]) tags.push('<span class="tag tag--ting">听</span>');
+    if (s.hasPenged?.[seat]) tags.push('<span class="tag tag--peng">自摸</span>');
+    if (s.kongCount?.[seat]) tags.push(`<span class="tag">杠${s.kongCount[seat]}</span>`);
 
-      div.innerHTML = `
-        <div class="seat__head">
-          <span class="seat__name">${escapeHtml(name)}${isMe ? ' (我)' : ''}</span>
-          <span class="seat__tags">${tags.join('')}</span>
-        </div>
-        <div class="seat__score">${s.scores?.[i] ?? 0} 分</div>
-        <div class="seat__melds">${melds}</div>
-        <div class="seat__hand-count">${
-          Array.isArray(s.hands?.[i])
-            ? `${s.hands[i].length} 张`
-            : `${s.hands?.[i] ?? 0} 张`
-        }</div>
-      `;
-      this.el.seats.appendChild(div);
+    const melds = (s.melds?.[seat] || []).map((m) => {
+      const nm = m.type === 'peng' ? '碰' : m.type === 'gang' ? '杠'
+        : m.type === 'buGang' ? '补杠' : '暗杠';
+      return `<div class="meld${m.type === 'anGang' ? ' meld--an' : ''}">
+        <span class="meld__tile">${tileName(m.tile)}</span>
+        <span class="meld__label">${nm}</span>
+      </div>`;
+    }).join('');
+
+    const count = Array.isArray(s.hands?.[seat]) ? s.hands[seat].length : (s.hands?.[seat] ?? 0);
+
+    // 小牌堆（背面）表示手牌数
+    let mini = '';
+    if (!isMe) {
+      const backs = Math.min(count, 14);
+      mini = `<div class="mini-back">${'<i></i>'.repeat(backs)}</div>`;
     }
+
+    return `
+      <div class="seat-card ${cls}${seat === s.turn ? ' seat-card--turn' : ''}${s.winners?.includes(seat) ? ' seat-card--win' : ''}">
+        <div class="seat-card__head">
+          <span class="seat-card__name">${escapeHtml(name)}${isMe ? '<em>(我)</em>' : ''}</span>
+          <span class="seat-card__tags">${tags.join('')}</span>
+        </div>
+        <div class="seat-card__score">${s.scores?.[seat] ?? 0}</div>
+        ${mini}
+        <div class="seat-card__melds">${melds}</div>
+      </div>
+    `;
   }
 
+  /** 中央弃牌区：按座位分区，逆时针排布 */
   renderDiscards(s) {
     this.el.discards.innerHTML = '';
-    for (let i = 0; i < 4; i++) {
+    const across = (s.dealer + 2) % 4;
+    const order = [across, (s.dealer + 3) % 4, this.mySeat, (s.dealer + 1) % 4];
+    const labels = { 0: '下', 1: '右', 2: '上', 3: '左' };
+    for (const seat of order) {
       const pile = document.createElement('div');
       pile.className = 'discard-pile';
-      const label = document.createElement('div');
-      label.className = 'discard-pile__label';
-      label.textContent = `座位${i + 1}`;
-      pile.appendChild(label);
-      for (const t of (s.discardPiles?.[i] || [])) {
+      const pileTiles = s.discardPiles?.[seat] || [];
+      for (const t of pileTiles) {
         const el = renderTile(t, { small: true });
-        if (s.lastDiscard && s.lastDiscard.seat === i && s.lastDiscard.tile === t) {
+        if (s.lastDiscard && s.lastDiscard.seat === seat && s.lastDiscard.tile === t) {
           el.classList.add('tile--last');
         }
         pile.appendChild(el);
       }
+      if (!pileTiles.length) {
+        pile.innerHTML = '<span class="discard-pile__empty"></span>';
+      }
+      pile.dataset.seat = seat;
       this.el.discards.appendChild(pile);
     }
+    void labels;
   }
 
   renderHand(s) {
     this.el.myHand.innerHTML = '';
     const hand = s.hands?.[this.mySeat] || [];
-    // 手牌排序：按点数从大到小，便于看听口
+    if (!Array.isArray(hand)) return;
+
+    // 报听的牌倒扣显示
+    const ting = s.declaredTing?.[this.mySeat];
     const sorted = hand.slice().sort((a, b) => tilePoints(b) - tilePoints(a));
+
     for (const t of sorted) {
-      const el = renderTile(t, { points: true });
+      const el = renderTile(t, { points: !ting });
+      if (ting) el.classList.add('tile--down');
       el.addEventListener('click', () => this.handlers.onAction?.('discard', { tile: t }));
       this.el.myHand.appendChild(el);
     }
-    if (s.declaredTing?.[this.mySeat]) {
-      this.el.myHand.classList.add('hand--ting');
+
+    if (ting) {
       const waits = s.tingWaits?.[this.mySeat] || [];
+      this.el.myHand.classList.add('hand--ting');
       this.el.myHand.title = `已报听，听口：${waits.map(tileName).join('、')}`;
     } else {
       this.el.myHand.classList.remove('hand--ting');
@@ -210,7 +353,6 @@ export class TableView {
     const canRespond = s.phase === 'claim' && (s.pendingClaims || []).includes(this.mySeat);
 
     if (canRespond) {
-      // claimOptions.options 是 { seat: ['peng','hu',...] } 映射
       const raw = s.claimOptions?.options;
       const opts = Array.isArray(raw)
         ? raw
@@ -226,7 +368,6 @@ export class TableView {
       if (s.action === 'draw' || s.action == null) {
         box.appendChild(this.btn('摸牌', 'draw', 'btn--primary'));
       }
-      // 报听
       if (!s.declaredTing?.[this.mySeat]) {
         box.appendChild(this.btn('报听', 'declareTing'));
       }
@@ -238,7 +379,6 @@ export class TableView {
   }
 
   claimOptionsFor(s) {
-    // 兜底：优先用 claimOptions.options[mySeat]
     const raw = s.claimOptions?.options;
     if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
       return raw[this.mySeat] || [];
@@ -268,12 +408,16 @@ export class TableView {
       rows = `<div class="settle__line">流局（黄庄），无人胡牌</div>`;
     } else {
       const winName = s.players?.[st.winner] || `座位${st.winner + 1}`;
+      const isCannon = st.isOnePackageThree;
       rows = `<div class="settle__line settle__line--win">${escapeHtml(winName)} 胡牌！${st.points ?? ''} 点</div>`;
+      if (isCannon) {
+        rows += `<div class="settle__line settle__line--pack">一包三！点炮者一人付全部三家</div>`;
+      }
       rows += `<table class="settle__table"><tr><th>玩家</th><th>本局</th><th>总分</th></tr>`;
       for (let i = 0; i < 4; i++) {
         const d = st.deltas?.[i] ?? 0;
         const cls = d > 0 ? 'pos' : d < 0 ? 'neg' : '';
-        rows += `<tr><td>${escapeHtml(s.players?.[i] || `座位${i+1}`)}</td><td class="${cls}">${d > 0 ? '+' : ''}${d}</td><td>${s.scores?.[i] ?? 0}</td></tr>`;
+        rows += `<tr><td>${escapeHtml(s.players?.[i] || `座位${i + 1}`)}</td><td class="${cls}">${d > 0 ? '+' : ''}${d}</td><td>${s.scores?.[i] ?? 0}</td></tr>`;
       }
       rows += `</table>`;
     }
@@ -291,7 +435,6 @@ export class TableView {
     `;
     const nb = $('#btnNextRound', p);
     if (nb) nb.addEventListener('click', () => {
-      // 房主可在开下一局前改底分
       const baseInput = $('#nextBaseScore', p);
       if (baseInput && this.handlers.onAction) {
         const v = Number(baseInput.value);
@@ -314,14 +457,13 @@ export class TableView {
       { key: 'bringDealerBonus', label: '带庄多五分', type: 'bool' },
       { key: 'dealerSelfDrawDouble', label: '自摸庄分翻倍', type: 'bool', dep: 'bringDealerBonus' },
       { key: 'pointKongPackage', label: '点杠包杠', type: 'bool' },
-      {key: 'pointCannonPackageKong', label: '点炮包杠', type: 'bool' },
+      { key: 'pointCannonPackageKong', label: '点炮包杠', type: 'bool' },
       { key: 'alwaysWin', label: '有胡必胡', type: 'bool' },
       { key: 'moWuHuLiu', label: '摸五胡六', type: 'bool' },
       { key: 'qingYiSeAddFan', label: '清一色一条龙加番', type: 'bool' },
       { key: 'changeTingNoKong', label: '改变听口不能杠', type: 'bool' },
       { key: 'withoutHonor', label: '不带风（忻州默认带风）', type: 'bool' },
       { key: 'pengOnlySelfDraw', label: '碰杠后只能自摸胡（忻州规则）', type: 'bool' },
-      { key: 'quanZuiZi', label: '风嘴子', type: 'bool' },
     ];
     grid.innerHTML = '';
     for (const f of fields) {

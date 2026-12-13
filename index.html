@@ -9,7 +9,7 @@
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <!-- 版本号：改动前端后请同步 +1，避免浏览器缓存旧模块 -->
-<script type="module" src="./src/main.js?v=20261214-2"></script>
+<script type="module" src="./src/main.js?v=20261214-3"></script>
 </head>
 <body>
 
@@ -75,17 +75,17 @@
   </div>
 </div>
 
-<!-- ============ 房间 ============ -->
+<!-- ============ 房间（横屏牌桌） ============ -->
 <div id="room" class="screen" hidden>
   <div class="room">
     <div class="room__bar">
       <span class="pill pill--code">房间 <b id="roomCodeLabel"></b></span>
       <button id="copyLink" class="btn btn--tiny">复制链接</button>
+      <span class="room__link muted">邀请：<span id="roomLink"></span></span>
       <span class="spacer"></span>
       <button id="btnCallBot" class="btn btn--tiny">📞 呼叫机器人</button>
       <button id="btnStart" class="btn btn--tiny btn--primary">开始</button>
     </div>
-    <div class="room__link muted">邀请链接：<span id="roomLink"></span></div>
     <div id="hostControls" class="host-controls" hidden></div>
     <div id="tableRoot" class="table-root"></div>
   </div>

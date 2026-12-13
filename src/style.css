@@ -1,43 +1,56 @@
-/* 山西扣点麻将 · 忻州 —— H5 样式 */
+/* 山西扣点麻将 · 忻州 —— 横屏牌桌样式（参考欢乐麻将布局） */
 
 :root {
-  --bg: #12281f;
-  --bg2: #0d1f18;
-  --felt: #1d4a37;
-  --felt-dark: #16382a;
+  --bg: #0d1f18;
+  --felt: #1f5139;
+  --felt-dark: #143a29;
+  --felt-light: #2a6a4a;
   --gold: #d4af37;
   --gold-dim: #a5872a;
-  --tile-bg: #f7f3e8;
-  --tile-back: #2f6b4f;
+
+  /* 真实麻将牌配色 */
+  --tile-face: #f8f4e8;
+  --tile-face-edge: #ddd5c0;
+  --tile-back: #2d7a52;
+  --tile-back-dark: #1f5c3d;
+  --tile-ink: #1c1c1c;
+  --tile-ink-red: #b3271e;
+
   --red: #c0392b;
   --green: #1e7a4d;
-  --ink: #1a1a1a;
   --text: #e8e4d8;
   --muted: #9aa89f;
-  --panel: rgba(0, 0, 0, .28);
+  --panel: rgba(0, 0, 0, .34);
   --radius: 12px;
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
-body {
+html, body {
   margin: 0;
+  padding: 0;
+  height: 100%;
+  overscroll-behavior: none;
+}
+
+body {
   font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB",
                "Microsoft YaHei", "Helvetica Neue", sans-serif;
-  background: radial-gradient(ellipse at top, #1a3a2b 0%, var(--bg2) 70%);
+  background: radial-gradient(ellipse at top, #1a3a2b 0%, var(--bg) 70%);
   color: var(--text);
-  min-height: 100vh;
-  overscroll-behavior: none;
+  overflow: hidden;
 }
 
 .screen { min-height: 100vh; }
 
-/* ---------- 大厅 ---------- */
+/* ================= 大厅 ================= */
 
 .lobby {
   max-width: 480px;
   margin: 0 auto;
   padding: 24px 16px 60px;
+  overflow-y: auto;
+  height: 100vh;
 }
 
 .lobby__head { text-align: center; margin-bottom: 24px; }
@@ -107,8 +120,7 @@ input:focus, select:focus { border-color: var(--gold); }
 .rejoin { margin-top: 14px; padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, .08); }
 .rejoin p { font-size: 13px; color: var(--muted); margin: 0 0 10px; }
 
-/* ---------- 排行榜 ---------- */
-
+/* 排行榜 */
 .lb-row {
   display: grid; grid-template-columns: 28px 1fr 60px 60px;
   align-items: center; gap: 8px; padding: 8px 0;
@@ -124,16 +136,25 @@ input:focus, select:focus { border-color: var(--gold); }
 
 .rules summary { cursor: pointer; color: var(--gold); font-size: 15px; }
 .rules ul { margin: 12px 0 0; padding-left: 20px; }
-.rules li { font-size: 13px; line-height: 1.9; color: var(--text); }
+.rules li { font-size: 13px; line-height: 1.9; }
 .rules code { background: rgba(0, 0, 0, .35); padding: 1px 5px; border-radius: 4px; font-size: 12px; }
 
-/* ---------- 房间 ---------- */
+/* ================= 房间 / 横屏牌桌 ================= */
 
-.room { padding: 10px; max-width: 900px; margin: 0 auto; }
+.room {
+  padding: 0;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
 
 .room__bar {
   display: flex; align-items: center; gap: 8px;
-  margin-bottom: 10px; flex-wrap: wrap;
+  padding: 8px 12px; flex-wrap: wrap;
+}
+.room__link {
+  font-size: 11px; margin: 0 0 8px; word-break: break-all;
 }
 .spacer { flex: 1; }
 
@@ -144,151 +165,333 @@ input:focus, select:focus { border-color: var(--gold); }
 }
 .pill--code { color: var(--gold); font-weight: 600; letter-spacing: 1px; }
 
-.host-controls { margin-bottom: 10px; }
+.host-controls { margin: 0 12px 6px; }
 
-/* ---------- 牌桌 ---------- */
+/* ---------- 牌桌主体 ---------- */
 
 .table-root {
-  background: linear-gradient(160deg, var(--felt) 0%, var(--felt-dark) 100%);
-  border: 2px solid rgba(212, 175, 55, .3);
+  flex: 1;
+  min-height: 0;
+  padding: 0 8px 8px;
+}
+
+.board {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background:
+    radial-gradient(ellipse at 50% 40%, var(--felt-light) 0%, var(--felt) 45%, var(--felt-dark) 100%);
+  border: 2px solid rgba(212, 175, 55, .35);
   border-radius: 16px;
-  padding: 12px;
-  box-shadow: inset 0 0 60px rgba(0, 0, 0, .4);
+  box-shadow: inset 0 0 80px rgba(0, 0, 0, .45);
+  padding: 8px 10px 10px;
+  overflow: hidden;
 }
 
-.table__top {
-  display: flex; justify-content: space-between; align-items: center;
-  gap: 8px; margin-bottom: 10px; flex-wrap: wrap;
+/* 顶部 HUD */
+.board__top {
+  display: flex; align-items: center; gap: 6px;
+  padding-bottom: 6px; flex-shrink: 0;
 }
-.table__info { display: flex; gap: 6px; }
+.board__top-right { margin-left: auto; }
 
-.table__seats {
-  display: grid; grid-template-columns: repeat(4, 1fr);
-  gap: 6px; margin-bottom: 10px;
+.hud {
+  font-size: 12px;
+  color: var(--muted);
+  background: rgba(0, 0, 0, .28);
+  border: 1px solid rgba(212, 175, 55, .15);
+  border-radius: 14px;
+  padding: 3px 10px;
+  white-space: nowrap;
+}
+.hud--base { color: var(--gold); }
+.hud--dealer { color: #ffd873; border-color: rgba(212, 175, 55, .35); }
+
+/* 主体：左 | 中 | 右 */
+.board__body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 132px 1fr 132px;
+  gap: 8px;
 }
 
-.seat {
-  background: rgba(0, 0, 0, .25);
+.board__side {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+}
+.board__side--left { justify-content: flex-start; }
+.board__side--right { justify-content: flex-end; }
+
+.board__center {
+  min-width: 0;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 6px;
+}
+
+/* ---------- 玩家卡片 ---------- */
+
+.seat-card {
+  background: rgba(0, 0, 0, .3);
   border: 1px solid transparent;
   border-radius: 10px;
-  padding: 8px 6px; text-align: center; min-width: 0;
+  padding: 6px 7px;
+  width: 100%;
+  transition: .2s;
 }
-.seat--dealer { border-color: rgba(212, 175, 55, .55); }
-.seat--turn { box-shadow: 0 0 0 2px rgba(212, 175, 55, .5); }
-.seat--winner { background: rgba(212, 175, 55, .18); }
+.seat-card--turn {
+  border-color: rgba(212, 175, 55, .7);
+  box-shadow: 0 0 0 1px rgba(212, 175, 55, .35), 0 0 14px rgba(212, 175, 55, .25);
+}
+.seat-card--win { background: rgba(212, 175, 55, .2); }
 
-.seat__head { display: flex; flex-direction: column; gap: 3px; align-items: center; }
-.seat__name {
-  font-size: 13px; font-weight: 600; white-space: nowrap;
-  overflow: hidden; text-overflow: ellipsis; max-width: 100%;
+.seat-card__head { display: flex; flex-direction: column; gap: 2px; }
+.seat-card__name {
+  font-size: 12px; font-weight: 600; color: var(--text);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.seat__tags { display: flex; gap: 3px; flex-wrap: wrap; justify-content: center; }
-.seat__score { font-size: 15px; color: var(--gold); font-weight: 700; margin: 4px 0 2px; }
-.seat__hand-count { font-size: 11px; color: var(--muted); }
-.seat__melds { display: flex; flex-wrap: wrap; gap: 3px; justify-content: center; margin: 4px 0; }
+.seat-card__name em { font-style: normal; color: var(--gold); font-size: 10px; }
+.seat-card__tags { display: flex; gap: 3px; flex-wrap: wrap; }
+.seat-card__score {
+  font-size: 16px; font-weight: 700; color: var(--gold);
+  margin: 3px 0; line-height: 1.1;
+}
+.seat-card__melds { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 3px; }
 
 .tag {
-  font-size: 10px; padding: 1px 5px; border-radius: 4px;
-  background: rgba(255, 255, 255, .1); color: var(--muted);
+  font-size: 9px; padding: 1px 4px; border-radius: 4px;
+  background: rgba(255, 255, 255, .12); color: var(--muted);
 }
-.tag--dealer { background: rgba(212, 175, 55, .25); color: var(--gold); }
-.tag--ting { background: rgba(46, 204, 113, .25); color: #6ee7a0; }
+.tag--dealer { background: rgba(212, 175, 55, .28); color: var(--gold); }
+.tag--ting { background: rgba(46, 204, 113, .28); color: #6ee7a0; }
+.tag--peng { background: rgba(52, 152, 219, .25); color: #7fc4f0; }
 
 .meld {
-  font-size: 10px; padding: 2px 5px; border-radius: 4px;
-  background: rgba(255, 255, 255, .12); white-space: nowrap;
+  display: flex; align-items: center; gap: 2px;
+  font-size: 10px; padding: 2px 4px; border-radius: 4px;
+  background: rgba(255, 255, 255, .14); white-space: nowrap;
 }
-.meld--an { background: rgba(155, 89, 182, .3); }
-.meld__label { opacity: .65; margin-right: 2px; }
+.meld--an { background: rgba(155, 89, 182, .34); }
+.meld__tile { color: #fff8e6; font-weight: 600; }
+.meld__label { opacity: .7; font-size: 9px; }
 
-.table__center {
-  background: rgba(0, 0, 0, .2);
+/* 小牌堆（背面） */
+.mini-back { display: flex; flex-wrap: wrap; gap: 1px; margin-top: 4px; }
+.mini-back i {
+  display: block; width: 7px; height: 11px;
+  background: var(--tile-back);
+  border-top: 2px solid rgba(255, 255, 255, .18);
+  border-radius: 1px;
+}
+
+/* ---------- 中央弃牌区 ---------- */
+
+.board__center-area {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: rgba(0, 0, 0, .16);
   border-radius: 12px;
-  padding: 10px;
-  min-height: 130px;
-  margin-bottom: 12px;
+  padding: 6px;
+  position: relative;
 }
 
-.discards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.discard-area {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 4px;
+}
 
 .discard-pile {
-  display: flex; flex-wrap: wrap; gap: 2px; align-content: flex-start;
-  min-height: 42px;
+  display: flex; flex-wrap: wrap; gap: 2px;
+  align-content: flex-start;
+  overflow: hidden;
+  padding: 2px;
+  border-radius: 6px;
 }
-.discard-pile__label {
-  font-size: 10px; color: var(--muted); width: 100%; margin-bottom: 2px;
+.discard-pile__empty {
+  display: block; width: 100%; height: 4px;
+  border-bottom: 1px dashed rgba(255, 255, 255, .08);
 }
+
+/* 弃牌区按方位布局：上=左上，右=右上，左=左下，下=右下 */
+.discard-pile[data-seat="2"] { grid-area: 1 / 1; }
+.discard-pile[data-seat="1"] { grid-area: 1 / 2; }
+.discard-pile[data-seat="3"] { grid-area: 2 / 1; }
+.discard-pile[data-seat="0"] { grid-area: 2 / 2; }
 
 .center-msg {
-  text-align: center; color: var(--gold); font-size: 14px;
-  margin-top: 8px; min-height: 20px;
+  text-align: center; color: var(--gold); font-size: 12px;
+  min-height: 16px; margin-top: 4px;
 }
 
-.table__bottom { border-top: 1px solid rgba(212, 175, 55, .18); padding-top: 10px; }
+/* ---------- 底部手牌 ---------- */
+
+.board__hand {
+  flex-shrink: 0;
+  padding-top: 6px;
+  border-top: 1px solid rgba(212, 175, 55, .16);
+}
 
 .hand {
   display: flex; flex-wrap: wrap; gap: 3px; justify-content: center;
-  min-height: 70px; align-items: flex-end;
+  min-height: 66px; align-items: flex-end;
 }
-.hand--ting { opacity: .95; }
+.hand--ting .tile--down { cursor: not-allowed; }
 
 .hand-actions {
-  display: flex; gap: 8px; justify-content: center;
-  margin-top: 12px; flex-wrap: wrap; min-height: 44px;
+  display: flex; gap: 10px; justify-content: center;
+  margin-top: 8px; flex-wrap: wrap; min-height: 38px;
+}
+.hand-actions .btn {
+  min-width: 62px; padding: 9px 18px; font-size: 15px;
+  border-radius: 20px;
 }
 
-/* ---------- 牌 ---------- */
+/* ================= 麻将牌 ================= */
 
 .tile {
   position: relative;
-  width: 38px; height: 52px;
-  background: var(--tile-bg);
-  border-radius: 4px;
-  border-top: 3px solid #d94f3d;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, .4);
-  display: flex; flex-direction: column;
-  align-items: center; justify-content: center;
-  cursor: pointer; user-select: none;
-  transition: transform .12s;
+  width: 40px;
+  height: 56px;
   flex-shrink: 0;
+  border-radius: 4px;
+  background: var(--tile-face);
+  box-shadow:
+    0 1px 0 var(--tile-face-edge),
+    0 3px 6px rgba(0, 0, 0, .45),
+    inset 0 0 0 1px rgba(255, 255, 255, .6);
+  overflow: hidden;
+  cursor: pointer;
+  user-select: none;
+  transition: transform .1s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 .tile:active { transform: translateY(3px); }
-.tile--small { width: 22px; height: 30px; font-size: 10px; cursor: default; }
-.tile--small .tile__top { font-size: 11px; }
-.tile--small .tile__bot { font-size: 9px; }
+
+/* 顶部花色条 */
+.tile__bar {
+  position: absolute; top: 0; left: 0; right: 0;
+  height: 4px;
+  background: var(--tile-ink-red);
+}
+.tile--g1 .tile__bar { background: #2f7d4f; }
+.tile--g2 .tile__bar { background: #2b6cb0; }
+.tile--g3 .tile__bar { background: #8a6d1f; }
+
+/* 牌面 */
+.tile__face {
+  position: absolute; inset: 4px 0 0;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 1px;
+  width: 100%;
+  height: calc(100% - 4px);
+}
+
+/* 万：上数字下「万」 */
+.tile__num {
+  font-size: 21px; font-weight: 700; color: var(--tile-ink-red);
+  line-height: 1; font-family: "KaiTi", "STKaiti", serif;
+}
+.tile__suit {
+  font-size: 13px; font-weight: 600; color: var(--tile-ink-red);
+  line-height: 1;
+}
+
+/* 筒：圆点 */
+.tile__tong { position: relative; width: 100%; height: 100%; }
+.tile__dot {
+  position: absolute;
+  width: 13px; height: 13px;
+  margin: -6.5px 0 0 -6.5px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 35% 32%, #fff 0 22%, transparent 23%),
+    radial-gradient(circle at 50% 50%, #1f5fa8 0 52%, #143f70 53% 100%);
+  box-shadow: 0 0 0 .5px #143f70;
+}
+
+/* 条：竹节 */
+.tile__tiao { position: relative; width: 100%; height: 100%; }
+.tile__bamboo {
+  position: absolute;
+  width: 6px; height: 20px;
+  margin: -10px 0 0 -3px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #3d9c5c 0 46%, #1f6b3a 46% 54%, #3d9c5c 54% 100%);
+  box-shadow: inset 0 0 0 .5px rgba(0, 0, 0, .2);
+}
+
+/* 风 / 字：大字 */
+.tile__honor {
+  font-size: 26px; font-weight: 700; line-height: 1;
+  font-family: "KaiTi", "STKaiti", serif;
+}
+.tile__honor--wind { color: #1c1c1c; }
+.tile__honor--dragon {
+  color: var(--tile-ink-red);
+}
+.tile__honor--dragon:nth-child(1) { color: #1f5fa8; }  /* 中 */
+.tile__honor--dragon:nth-child(2) { color: #1f7a4d; }  /* 发 */
+.tile__honor--dragon:nth-child(3) { color: var(--tile-ink-red); } /* 白 */
+
+/* 点数角标 */
+.tile__pts {
+  position: absolute; top: 5px; right: 3px;
+  font-size: 9px; color: #a89a6a; font-weight: 700;
+  background: rgba(0, 0, 0, .06);
+  border-radius: 6px; padding: 0 3px;
+}
+
+/* 牌背 */
+.tile--back {
+  background:
+    repeating-linear-gradient(45deg, rgba(255,255,255,.07) 0 4px, transparent 4px 8px),
+    linear-gradient(160deg, var(--tile-back) 0%, var(--tile-back-dark) 100%);
+  box-shadow: 0 3px 6px rgba(0, 0, 0, .45), inset 0 0 0 1px rgba(255, 255, 255, .12);
+}
+.tile--down {
+  background:
+    repeating-linear-gradient(45deg, rgba(255,255,255,.07) 0 4px, transparent 4px 8px),
+    linear-gradient(160deg, var(--tile-back) 0%, var(--tile-back-dark) 100%);
+  box-shadow: 0 3px 6px rgba(0, 0, 0, .45), inset 0 0 0 1px rgba(255, 255, 255, .12);
+}
+
+.tile--small { width: 24px; height: 34px; border-radius: 3px; }
+.tile--small .tile__bar { height: 3px; }
+.tile--small .tile__num { font-size: 12px; }
+.tile--small .tile__suit { font-size: 8px; }
+.tile--small .tile__honor { font-size: 16px; }
+.tile--small .tile__dot { width: 8px; height: 8px; margin: -4px 0 0 -4px; }
+.tile--small .tile__bamboo { width: 4px; height: 11px; margin: -5.5px 0 0 -2px; }
 .tile--small .tile__pts { display: none; }
 
-.tile--g1 { border-top-color: #2f7d4f; }
-.tile--g2 { border-top-color: #2b6cb0; }
-.tile--g3 { border-top-color: #8a6d1f; }
-
-.tile__top { font-size: 19px; font-weight: 700; color: var(--ink); line-height: 1; }
-.tile__bot { font-size: 12px; color: #555; line-height: 1.1; margin-top: 1px; }
-.tile__pts {
-  position: absolute; top: 2px; right: 3px;
-  font-size: 9px; color: #999; font-weight: 700;
+.tile--last {
+  box-shadow: 0 0 0 2px var(--gold), 0 3px 6px rgba(0, 0, 0, .45);
 }
 
-.tile--back {
-  background: var(--tile-back);
-  border-top-color: rgba(255, 255, 255, .12);
-  background-image: repeating-linear-gradient(45deg, rgba(255,255,255,.06) 0 4px, transparent 4px 8px);
-}
-.tile--down { background: var(--tile-back); border-top-color: rgba(255,255,255,.12); }
-.tile--last { box-shadow: 0 0 0 2px var(--gold), 0 2px 5px rgba(0, 0, 0, .4); }
-
-/* ---------- 设置面板 ---------- */
+/* ================= 面板 ================= */
 
 .panel {
-  background: var(--panel);
-  border: 1px solid rgba(212, 175, 55, .2);
+  background: rgba(0, 0, 0, .72);
+  border: 1px solid rgba(212, 175, 55, .3);
   border-radius: var(--radius);
   padding: 14px;
-  margin-top: 10px;
+  margin: 0 12px 10px;
+  max-height: 42vh;
+  overflow-y: auto;
 }
 .panel h3 { margin: 0 0 12px; font-size: 15px; color: var(--gold); }
 
-.opts-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
+.opts-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
 
 .opt {
   display: flex; align-items: center; gap: 8px;
@@ -297,22 +500,23 @@ input:focus, select:focus { border-color: var(--gold); }
 .opt--disabled { opacity: .4; cursor: not-allowed; }
 .opt input[type=number] { width: 70px; padding: 5px 8px; font-size: 14px; }
 .opt select { width: auto; padding: 5px 8px; font-size: 13px; }
+.opt--inline { margin: 10px 0 4px; }
+.opt--inline input { width: 90px; }
 
-/* ---------- 结算 ---------- */
+.settle__line { font-size: 14px; margin-bottom: 8px; }
+.settle__line--win { color: var(--gold); font-weight: 700; font-size: 16px; }
+.settle__line--pack { color: #ff9d6b; font-size: 13px; }
 
-.settle__line { font-size: 15px; margin-bottom: 10px; }
-.settle__line--win { color: var(--gold); font-weight: 700; font-size: 17px; }
-
-.settle__table { width: 100%; border-collapse: collapse; font-size: 14px; margin-bottom: 12px; }
-.settle__table th, .settle__table td { padding: 6px 8px; text-align: left; border-bottom: 1px solid rgba(255, 255, 255, .07); }
-.settle__table th { color: var(--muted); font-size: 12px; font-weight: 500; }
+.settle__table { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 10px; }
+.settle__table th, .settle__table td { padding: 5px 8px; text-align: left; border-bottom: 1px solid rgba(255, 255, 255, .07); }
+.settle__table th { color: var(--muted); font-size: 11px; font-weight: 500; }
 .settle__table td:nth-child(2), .settle__table td:nth-child(3) { text-align: right; }
 
-/* ---------- toast ---------- */
+/* ================= toast ================= */
 
 .toast-box {
   position: fixed; left: 50%; transform: translateX(-50%);
-  top: 16px; z-index: 999;
+  top: 14px; z-index: 999;
   display: flex; flex-direction: column; gap: 8px; align-items: center;
   pointer-events: none;
 }
@@ -331,26 +535,32 @@ input:focus, select:focus { border-color: var(--gold); }
   to { opacity: 1; transform: none; }
 }
 
-/* ---------- 移动端适配 ---------- */
+/* ================= 响应式 ================= */
 
-@media (max-width: 640px) {
-  .tile { width: 30px; height: 42px; }
-  .tile__top { font-size: 15px; }
-  .tile__bot { font-size: 10px; }
-  .table__seats { grid-template-columns: repeat(2, 1fr); }
-  .discards { grid-template-columns: repeat(2, 1fr); }
-  .lobby__head h1 { font-size: 24px; }
-  .tile--small { width: 18px; height: 25px; }
+/* 竖屏提示（真机竖持时建议旋转） */
+@media (orientation: portrait) and (max-width: 900px) {
+  .board__body { grid-template-columns: 96px 1fr 96px; }
+  .tile { width: 32px; height: 45px; }
+  .tile__num { font-size: 17px; }
+  .tile__suit { font-size: 11px; }
+  .tile__honor { font-size: 21px; }
+  .tile--small { width: 19px; height: 27px; }
+  .seat-card__score { font-size: 14px; }
 }
 
-@media (max-width: 380px) {
-  .tile { width: 26px; height: 37px; }
-  .tile__top { font-size: 13px; }
-  .tile__bot { font-size: 9px; }
-}
-
-.room__link {
-  font-size: 11px;
-  margin-bottom: 8px;
-  word-break: break-all;
+/* 小屏手机横屏 */
+@media (max-height: 480px) {
+  .board { padding: 5px 7px 7px; }
+  .board__body { grid-template-columns: 104px 1fr 104px; }
+  .tile { width: 32px; height: 45px; }
+  .tile__num { font-size: 17px; }
+  .tile__suit { font-size: 10px; }
+  .tile__honor { font-size: 20px; }
+  .tile__dot { width: 10px; height: 10px; margin: -5px 0 0 -5px; }
+  .tile__bamboo { width: 5px; height: 15px; margin: -7.5px 0 0 -2.5px; }
+  .tile--small { width: 19px; height: 27px; }
+  .hand { min-height: 50px; }
+  .hand-actions { margin-top: 5px; min-height: 32px; }
+  .hand-actions .btn { padding: 7px 14px; font-size: 13px; }
+  .panel { max-height: 34vh; }
 }
