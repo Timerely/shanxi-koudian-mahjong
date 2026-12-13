@@ -210,7 +210,11 @@ export class TableView {
     const canRespond = s.phase === 'claim' && (s.pendingClaims || []).includes(this.mySeat);
 
     if (canRespond) {
-      const opts = s.claimOptions?.options || this.claimOptionsFor(s);
+      // claimOptions.options 是 { seat: ['peng','hu',...] } 映射
+      const raw = s.claimOptions?.options;
+      const opts = Array.isArray(raw)
+        ? raw
+        : (raw && typeof raw === 'object' ? (raw[this.mySeat] || []) : []);
       if (opts.includes('hu')) box.appendChild(this.btn('胡', 'hu', 'btn--primary'));
       if (opts.includes('peng')) box.appendChild(this.btn('碰', 'peng'));
       if (opts.includes('gang')) box.appendChild(this.btn('杠', 'gang'));
@@ -234,7 +238,12 @@ export class TableView {
   }
 
   claimOptionsFor(s) {
-    // host 会带上本人的可选项；这里兜底
+    // 兜底：优先用 claimOptions.options[mySeat]
+    const raw = s.claimOptions?.options;
+    if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+      return raw[this.mySeat] || [];
+    }
+    if (Array.isArray(raw)) return raw;
     return s.myClaimOptions || [];
   }
 
