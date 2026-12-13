@@ -522,6 +522,10 @@ export class MahjongGame {
       discardPiles: s.discardPiles.map((p) => p.slice()),
       declaredTing: s.declaredTing.slice(),
       hasPenged: s.hasPenged.slice(),   // 碰/杠后只能自摸胡（UI 提示用）
+      // 各家刚摸到的牌（本人可见，用于高亮"刚摸的牌"）
+      drawnTile: maskOthers
+        ? s.drawnTile.map((t, i) => (i === viewerSeat ? t : null))
+        : s.drawnTile.slice(),
       passedOn: (s.passedOn || []).slice(),
       tingWaits: s.tingWaits.map((w) => w.slice()),
       kongPoints: s.kongPoints.slice(),
