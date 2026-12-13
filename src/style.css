@@ -351,9 +351,14 @@ input:focus, select:focus { border-color: var(--gold); }
   border-top: 1px solid rgba(212, 175, 55, .16);
   background: linear-gradient(180deg, rgba(0, 0, 0, .12) 0%, rgba(0, 0, 0, .3) 100%);
   border-radius: 0 0 12px 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
 .hand {
+  flex: 1;
+  min-width: 0;
   display: flex; flex-wrap: nowrap; gap: 3px; justify-content: center;
   min-height: 62px; align-items: flex-end;
   overflow-x: auto;
@@ -363,8 +368,9 @@ input:focus, select:focus { border-color: var(--gold); }
 .hand--ting .tile--down { cursor: not-allowed; }
 
 .hand-actions {
-  display: flex; gap: 10px; justify-content: center;
-  margin-top: 6px; flex-wrap: wrap; min-height: 36px;
+  display: flex; gap: 8px; justify-content: center;
+  flex-shrink: 0; flex-wrap: wrap; max-width: 210px;
+  min-height: 36px;
 }
 .hand-actions .btn {
   min-width: 62px; padding: 8px 18px; font-size: 15px;
@@ -583,20 +589,25 @@ input:focus, select:focus { border-color: var(--gold); }
   .panel { max-height: 34vh; }
 }
 
-/* 上下两家座位卡：绝对定位叠在弃牌区上下边缘，不占布局高度 */
-.board__top-seat,
-.board__bottom-seat {
+/* 上家座位卡：绝对定位叠在弃牌区上边缘，不占布局高度 */
+.board__top-seat {
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
   width: min(100%, 420px);
+  top: -4px;
   z-index: 3;
   pointer-events: none;
 }
-.board__top-seat { top: -4px; }
-.board__bottom-seat { bottom: -4px; }
+.board__top-seat > * { pointer-events: auto; }
 
-.board__top-seat > *,
-.board__bottom-seat > * {
-  pointer-events: auto;
+/* 自己的座位卡：放在底部手牌行左侧，横向排布 */
+.board__self-seat {
+  flex-shrink: 0;
+  width: 150px;
 }
+.board__self-seat .seat-card {
+  background: rgba(0, 0, 0, .34);
+  padding: 5px 6px;
+}
+.board__self-seat .seat-card__melds { margin-top: 2px; }
