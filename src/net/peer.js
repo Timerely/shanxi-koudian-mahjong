@@ -160,8 +160,22 @@ export class HostPeer {
     }
   }
 
-  broadcastState(state) {
-    this.broadcast({ t: MSG.STATE, state });
+  /**
+   * 广播状态给所有客户端。
+   *
+   * ⚠️ 手牌必须按接收方脱敏：每个客户端只能看到自己的手牌，
+   * 其他三家只能看到张数。所以这里逐个 peer 构造个性化状态。
+   *
+   * @param {Function} buildState (viewerSeat) => state 构造器
+   */
+  broadcastState(buildState) {
+    for (const p of this.peers.values()) {
+      if (!p.conn || !p.conn.open) continue;
+      if (p.seat === null || p.seat === undefined) continue;
+      const st = typeof buildState === 'function' ? buildState(p.seat) : buildState;
+      if (!st) continue;
+      try { p.conn.send(JSON.stringify({ t: MSG.STATE, state: st })); } catch { /* ignore */ }
+    }
   }
 
   destroy() {

@@ -497,8 +497,16 @@ export class MahjongGame {
   // ---------- 视图 ----------
 
   /** 给某个座位看的状态（隐藏其他人的手牌） */
+  /**
+   * 给某个座位看的状态（隐藏其他人的手牌）
+   *
+   * hands 的形状按查看者而异：
+   *   - viewerSeat != null：本人是牌数组，其他人是**张数**（数字）
+   *   - viewerSeat == null ：全部是牌数组（房主本地用），对外广播前必须脱敏
+   */
   publicState(viewerSeat = null) {
     const s = this.state;
+    const maskOthers = viewerSeat !== null;
     return {
       phase: s.phase,
       action: s.action || null,
@@ -507,7 +515,7 @@ export class MahjongGame {
       roundNo: s.roundNo,
       wallRemaining: this.wallRemaining,
       drawThreshold: this.drawThreshold,
-      hands: s.hands.map((h, i) => (i === viewerSeat ? h.slice() : h.length)),
+      hands: s.hands.map((h, i) => (maskOthers && i !== viewerSeat ? h.length : h.slice())),
       melds: s.melds.map((m) => m.slice()),
       discardPiles: s.discardPiles.map((p) => p.slice()),
       declaredTing: s.declaredTing.slice(),

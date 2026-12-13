@@ -416,12 +416,20 @@ class App {
 
   broadcastState() {
     if (this.role !== 'host' || !this.host) return;
+    // 房主本地看全部手牌
     const st = this.game.publicState(null);
     st.roomCode = this.roomCode;
     st.players = this.players.slice();
     st.ready = this.players.filter(Boolean).length;
-    this.host.broadcastState(st);
     this.renderLocal(st);
+    // 广播给客户端时按接收方脱敏：每人只看自己的手牌
+    this.host.broadcastState((viewerSeat) => {
+      const s = this.game.publicState(viewerSeat);
+      s.roomCode = this.roomCode;
+      s.players = this.players.slice();
+      s.ready = this.players.filter(Boolean).length;
+      return s;
+    });
     this.recordSettlement();
     this.renderLobbyLeaderboard();
   }
