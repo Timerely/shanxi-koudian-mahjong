@@ -507,6 +507,8 @@ export class MahjongGame {
   publicState(viewerSeat = null) {
     const s = this.state;
     const maskOthers = viewerSeat !== null;
+    // 未开局时 hands 是 [null,null,null,null]，需要兜底
+    const hands = s.hands.map((h) => (Array.isArray(h) ? h : []));
     return {
       phase: s.phase,
       action: s.action || null,
@@ -515,7 +517,7 @@ export class MahjongGame {
       roundNo: s.roundNo,
       wallRemaining: this.wallRemaining,
       drawThreshold: this.drawThreshold,
-      hands: s.hands.map((h, i) => (maskOthers && i !== viewerSeat ? h.length : h.slice())),
+      hands: hands.map((h, i) => (maskOthers && i !== viewerSeat ? h.length : h.slice())),
       melds: s.melds.map((m) => m.slice()),
       discardPiles: s.discardPiles.map((p) => p.slice()),
       declaredTing: s.declaredTing.slice(),
