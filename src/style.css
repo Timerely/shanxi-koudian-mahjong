@@ -230,10 +230,8 @@ input:focus, select:focus { border-color: var(--gold); }
 .board__center {
   min-width: 0;
   min-height: 0;
-  display: grid;
-  /* 三个子元素：上家座位 / 中央弃牌区 / 自己的座位卡 */
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  gap: 5px;
+  position: relative;
+  display: flex;
   overflow: hidden;
 }
 
@@ -296,7 +294,9 @@ input:focus, select:focus { border-color: var(--gold); }
 /* ---------- 中央弃牌区 ---------- */
 
 .board__center-area {
+  flex: 1;
   min-height: 0;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   background: rgba(0, 0, 0, .16);
@@ -583,7 +583,20 @@ input:focus, select:focus { border-color: var(--gold); }
   .panel { max-height: 34vh; }
 }
 
-/* 自己的座位卡（中央底部） */
+/* 上下两家座位卡：绝对定位叠在弃牌区上下边缘，不占布局高度 */
+.board__top-seat,
 .board__bottom-seat {
-  align-self: end;
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(100%, 420px);
+  z-index: 3;
+  pointer-events: none;
+}
+.board__top-seat { top: -4px; }
+.board__bottom-seat { bottom: -4px; }
+
+.board__top-seat > *,
+.board__bottom-seat > * {
+  pointer-events: auto;
 }

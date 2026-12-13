@@ -166,13 +166,13 @@ export class TableView {
           <!-- 左侧玩家 -->
           <div class="board__side board__side--left" id="sideLeft"></div>
 
-          <!-- 中央：上家 + 弃牌区 + 下家 -->
+          <!-- 中央：弃牌区（上下座位卡用绝对定位叠在上面） -->
           <div class="board__center">
-            <div class="board__top-seat" id="seatAcross"></div>
             <div class="board__center-area">
               <div class="discard-area" id="discards"></div>
               <div class="center-msg" id="centerMsg"></div>
             </div>
+            <div class="board__top-seat" id="seatAcross"></div>
             <div class="board__bottom-seat" id="seatSelf"></div>
           </div>
 
