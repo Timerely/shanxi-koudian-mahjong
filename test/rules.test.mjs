@@ -358,6 +358,33 @@ ok(isPointAllowed(10, false, DEFAULT_OPTIONS), '风字 10 点可以点炮');
   ok(!g.state.pendingClaims.includes(1), '碰牌后不再响应点炮胡');
 }
 
+// 11.5b 未碰过牌 → 保留点炮胡机会，且是一包三（任总 20:09 确认的规则闭环）
+{
+  const g = new MahjongGame({
+    players: ['A','B','C','D'],
+    options: { ...DEFAULT_OPTIONS, baseScore: 5 },
+    rng: seededRng(131),
+  });
+  g.startRound(0);
+  // seat1 听 8条(0x19, 8点 ≥ 6 → 允许点炮胡)
+  g.state.hands[1] = [0, 1, 2, 3, 4, 5, 9, 10, 11, 0x16, 0x17, 0x18, 0x19];
+  g.state.drawnTile[1] = null;
+  g.state.hands[0] = [0x19, 12, 13, 14, 15, 16, 17, 18, 20, 21, 22, 23, 24, 25];
+  g.state.drawnTile[0] = null;
+  g.state.turn = 0;
+  g.discard(0, 0x19);
+  ok(g.state.pendingClaims.includes(1), '未碰过牌 → 保留点炮胡机会');
+  eq(JSON.stringify(g.claimOptionsBySeat[1]), '["hu"]', '可选项只有「胡」');
+  const hr = g.respond(1, 'hu');
+  ok(hr.ok, '点炮胡成功');
+  // 底分 5 × 8 点 = 40/份 × 3 份 = 120
+  // seat0 是点炮者（打出 0x19），seat1 是胡牌者
+  eq(g.state.settlements.deltas[1], 120, '一包三：胡家 +120（8点×底分5×3份）');
+  eq(g.state.settlements.deltas[0], -120, '一包三：点炮者 -120');
+  eq(g.state.settlements.deltas[2], 0, '一包三：其他闲家 0');
+  eq(g.state.settlements.deltas[3], 0, '一包三：其他闲家 0');
+}
+
 // 11.6 明杠/暗杠倍数可自定义
 {
   const o = { ...DEFAULT_OPTIONS, baseScore: 5, mingKongMultiplier: 3, anKongMultiplier: 4 };
