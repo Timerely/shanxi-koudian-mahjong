@@ -4,7 +4,7 @@
  * 纯 DOM，无框架依赖（GitHub Pages 静态托管友好）
  */
 
-import { tileName, tileCode, tilePoints, SUIT } from '../core/tiles.js';
+import { tileName, tileCode, tilePoints, SUIT } from '../core/tiles.js?v=20261213-3';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];

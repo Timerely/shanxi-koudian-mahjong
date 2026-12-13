@@ -17,7 +17,7 @@
  *   底分默认 5 分、不设上限，每局开始前可调整
  */
 
-import { tilePoints } from './tiles.js';
+import { tilePoints } from './tiles.js?v=20261213-3';
 
 /** 默认房间规则开关 */
 export const DEFAULT_OPTIONS = {
