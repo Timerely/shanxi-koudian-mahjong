@@ -37,10 +37,47 @@ const TONG_DOTS = {
   9: [[30, 20], [70, 20], [30, 50], [70, 50], [30, 80], [70, 80], [50, 35], [50, 65], [50, 50]],
 };
 
+/** 条子的竹节排布（1-9 条） */
+const TIAO_LAYOUT = {
+  1: [[50, 50]],
+  2: [[50, 28], [50, 72]],
+  3: [[26, 24], [50, 50], [74, 76]],
+  4: [[30, 28], [70, 28], [30, 72], [70, 72]],
+  5: [[50, 22], [28, 50], [72, 50], [30, 78], [70, 78]],
+  6: [[30, 26], [70, 26], [30, 50], [70, 50], [30, 74], [70, 74]],
+  7: [[50, 16], [26, 38], [74, 38], [26, 62], [74, 62], [50, 60], [50, 86]],
+  8: [[28, 22], [72, 22], [28, 44], [72, 44], [28, 66], [72, 66], [50, 55], [50, 85]],
+  9: [[28, 20], [72, 20], [28, 44], [72, 44], [28, 68], [72, 68], [28, 90], [72, 90], [50, 44]],
+};
+
+/**
+ * 手牌排序：按【万 → 筒 → 条 → 字】分组，组内按点数升序。
+ * 与真实麻将一致：万在前、筒在中、条在后，字牌最后。
+ */
+export function sortHand(hand) {
+  return hand.slice().sort((a, b) => {
+    const ga = a >= SUIT.HONOR ? 3 : Math.floor(a / 9);
+    const gb = b >= SUIT.HONOR ? 3 : Math.floor(b / 9);
+    if (ga !== gb) return ga - gb;
+    const ra = a >= SUIT.HONOR ? a - SUIT.HONOR : a % 9;
+    const rb = b >= SUIT.HONOR ? b - SUIT.HONOR : b % 9;
+    return ra - rb;
+  });
+}
+
 /**
  * 绘制一张麻将牌
+ *
+ * 真实麻将牌的特征：
+ *   - 象牙白牌面，上下有倒角阴影，厚度感来自底部深色边
+ *   - 顶部一道细花色条（万红 / 筒绿 / 条蓝 / 风字金）
+ *   - 万：上中文数字（大）+ 下「萬」（繁体），红色
+ *   - 筒：同心圆点，蓝/绿/红三色依传统配色
+ *   - 条：竹节图案，绿/蓝两色
+ *   - 风牌：东南西北 黑色楷体；字牌 中(蓝) 发(绿) 白(红框)
+ *
  * @param {number|null} t 牌值，null 表示牌背
- * @param {Object} opts { small, down, points, side }
+ * @param {Object} opts { small, down, points }
  */
 export function renderTile(t, opts = {}) {
   const el = document.createElement('div');
@@ -67,10 +104,14 @@ export function renderTile(t, opts = {}) {
     // 风牌 / 字牌：大号单字
     const honor = document.createElement('span');
     honor.className = `tile__honor tile__honor--${t >= 0x1f ? 'dragon' : 'wind'}`;
+    if (t >= 0x1f) {
+      // 中发白：白是红框空心字
+      honor.classList.add(`tile__honor--${['zhong', 'fa', 'bai'][t - 0x1f]}`);
+    }
     honor.textContent = tileName(t);
     face.appendChild(honor);
   } else if (g === 1) {
-    // 筒：画圆点
+    // 筒：同心圆点
     const dots = document.createElement('div');
     dots.className = 'tile__tong';
     const layout = TONG_DOTS[rank + 1] || [];
@@ -83,22 +124,11 @@ export function renderTile(t, opts = {}) {
     }
     face.appendChild(dots);
   } else if (g === 2) {
-    // 条：画竹节
+    // 条：竹节
     const bamboo = document.createElement('div');
     bamboo.className = 'tile__tiao';
     const count = rank + 1;
-    const positions = {
-      1: [[50, 50]],
-      2: [[50, 28], [50, 72]],
-      3: [[26, 24], [50, 50], [74, 76]],
-      4: [[30, 28], [70, 28], [30, 72], [70, 72]],
-      5: [[50, 22], [28, 50], [72, 50], [30, 78], [70, 78]],
-      6: [[30, 26], [70, 26], [30, 50], [70, 50], [30, 74], [70, 74]],
-      7: [[50, 16], [26, 38], [74, 38], [26, 62], [74, 62], [50, 60], [50, 86]],
-      8: [[28, 22], [72, 22], [28, 44], [72, 44], [28, 66], [72, 66], [50, 55], [50, 85]],
-      9: [[28, 20], [72, 20], [28, 44], [72, 44], [28, 68], [72, 68], [28, 90], [72, 90], [50, 44]],
-    };
-    const layout = positions[count] || [];
+    const layout = TIAO_LAYOUT[count] || [];
     for (const [x, y] of layout) {
       const b = document.createElement('span');
       b.className = 'tile__bamboo';
@@ -108,13 +138,13 @@ export function renderTile(t, opts = {}) {
     }
     face.appendChild(bamboo);
   } else {
-    // 万：上数字下「万」
+    // 万：上中文数字，下「萬」
     const num = document.createElement('span');
     num.className = 'tile__num';
     num.textContent = ['一', '二', '三', '四', '五', '六', '七', '八', '九'][rank];
     const suit = document.createElement('span');
     suit.className = 'tile__suit';
-    suit.textContent = '万';
+    suit.textContent = '萬';
     face.appendChild(num);
     face.appendChild(suit);
   }
@@ -125,6 +155,11 @@ export function renderTile(t, opts = {}) {
   const bar = document.createElement('div');
   bar.className = 'tile__bar';
   el.appendChild(bar);
+
+  // 牌底厚度边
+  const foot = document.createElement('div');
+  foot.className = 'tile__foot';
+  el.appendChild(foot);
 
   if (opts.points) {
     const p = document.createElement('span');
@@ -163,6 +198,9 @@ export class TableView {
             <span class="hud hud--dealer" id="dealerInfo"></span>
           </span>
         </div>
+
+        <!-- 操作提示横幅（碰 / 杠 / 胡 / 听） -->
+        <div class="banner" id="banner" hidden></div>
 
         <!-- 牌桌主体：左 / 中 / 右 -->
         <div class="board__body">
@@ -208,6 +246,7 @@ export class TableView {
       wallCount: $('#wallCount', this.root),
       baseInfo: $('#baseInfo', this.root),
       dealerInfo: $('#dealerInfo', this.root),
+      banner: $('#banner', this.root),
       sideLeft: $('#sideLeft', this.root),
       sideRight: $('#sideRight', this.root),
       seatAcross: $('#seatAcross', this.root),
@@ -333,11 +372,19 @@ export class TableView {
 
     // 报听的牌倒扣显示
     const ting = s.declaredTing?.[this.mySeat];
-    const sorted = hand.slice().sort((a, b) => tilePoints(b) - tilePoints(a));
+    // 按 万 → 筒 → 条 → 字 分组，组内点数升序（真实麻将手牌顺序）
+    const sorted = sortHand(hand);
+
+    // 刚摸到的那张牌高亮
+    const drawn = s.drawnTile?.[this.mySeat];
+    const drawnTile = Array.isArray(drawn) ? drawn[drawn.length - 1] : drawn;
 
     for (const t of sorted) {
       const el = renderTile(t, { points: !ting });
       if (ting) el.classList.add('tile--down');
+      if (!ting && drawnTile != null && t === drawnTile) {
+        el.classList.add('tile--drawn');
+      }
       el.addEventListener('click', () => this.handlers.onAction?.('discard', { tile: t }));
       this.el.myHand.appendChild(el);
     }
@@ -349,6 +396,20 @@ export class TableView {
     } else {
       this.el.myHand.classList.remove('hand--ting');
     }
+  }
+
+  /** 顶部横幅提示（碰 / 杠 / 胡 / 听） */
+  showBanner(type, text) {
+    const el = this.el.banner;
+    if (!el) return;
+    if (!type || !text) {
+      el.hidden = true;
+      el.innerHTML = '';
+      return;
+    }
+    el.hidden = false;
+    el.className = `banner banner--${type}`;
+    el.innerHTML = `<span class="banner__text">${escapeHtml(text)}</span>`;
   }
 
   renderActions(s) {
@@ -366,8 +427,21 @@ export class TableView {
       if (opts.includes('peng')) box.appendChild(this.btn('碰', 'peng'));
       if (opts.includes('gang')) box.appendChild(this.btn('杠', 'gang'));
       box.appendChild(this.btn('过', 'pass', 'btn--ghost'));
+
+      // 顶部横幅：明确提示可以做什么
+      const tile = s.claimOptions?.tile;
+      const tileTxt = tile != null ? tileName(tile) : '';
+      const acts = [];
+      if (opts.includes('hu')) acts.push('胡');
+      if (opts.includes('peng')) acts.push('碰');
+      if (opts.includes('gang')) acts.push('杠');
+      const kind = opts.includes('hu') ? 'hu' : opts.includes('gang') ? 'gang' : 'peng';
+      this.showBanner(kind, `可以${acts.join(' / ')} ${tileTxt}`);
       return;
     }
+
+    // 非响应阶段：没有待响应时清掉横幅
+    if (!canRespond) this.showBanner(null);
 
     if (myTurn) {
       if (s.action === 'draw' || s.action == null) {
