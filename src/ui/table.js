@@ -16,7 +16,7 @@
  *   - 牌背为竹绿色
  */
 
-import { tileName, tileCode, tilePoints, SUIT } from '../core/tiles.js?v=20261214-13';
+import { tileName, tileCode, tilePoints, SUIT } from '../core/tiles.js?v=20261214-14';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -207,10 +207,11 @@ export class TableView {
           <span class="compass__dir compass__dir--s">南</span>
           <span class="compass__dir compass__dir--w">西</span>
           <span class="compass__dir compass__dir--e">东</span>
-          <div class="compass__core"></div>
+          <div class="compass__core" id="compassCore">06</div>
         </div>
         <div class="compass__label compass__label--top">
           <div class="compass__title">推倒胡 · 忻州</div>
+          <div class="compass__last" id="compassLast"></div>
         </div>
         <div class="compass__label compass__label--bottom">
           <div class="compass__sub" id="compassRoom">忻州扣点</div>
@@ -267,10 +268,19 @@ export class TableView {
         <!-- 结算面板 -->
         <div class="panel panel--settlement" id="settlePanel" hidden></div>
 
-        <!-- 右侧竖排工具栏 -->
+        <!-- 顶部左侧状态区（时间 / 剩余牌数） -->
+        <div class="status-bar">
+          <span class="status-time" id="clock">--:--</span>
+          <span class="status-left"><span class="status-left__num" id="wallLeft">0</span></span>
+        </div>
+
+        <!-- 右侧竖排工具栏（欢乐麻将完整版） -->
         <div class="tool-rail">
+          <button class="tool-btn" id="btnChat" title="聊天">💬</button>
+          <button class="tool-btn" id="btnSettings" title="设置">⚙</button>
+          <button class="tool-btn" id="btnWallet" title="金币">💰</button>
+          <button class="tool-btn" id="btnRecord" title="记录">📋</button>
           <button class="tool-btn" id="btnFullscreen" title="全屏">⛶</button>
-          <button class="tool-btn" id="btnSound" title="音效">♪</button>
           <button class="tool-btn" id="btnMore" title="更多">⋯</button>
         </div>
 
@@ -299,6 +309,10 @@ export class TableView {
       settlePanel: $('#settlePanel', this.root),
       compassRoom: $('#compassRoom', this.root),
       compassBase: $('#compassBase', this.root),
+      compassCore: $('#compassCore', this.root),
+      compassLast: $('#compassLast', this.root),
+      clock: $('#clock', this.root),
+      wallLeft: $('#wallLeft', this.root),
       walls: {
         top: $('.wall--top', this.root),
         left: $('.wall--left', this.root),
@@ -308,22 +322,16 @@ export class TableView {
     };
 
     this.bindToolRail();
+    this.bindLongPress();
+    this.startClock();
     this.renderWalls(136);
   }
 
-  /** 右侧工具栏：全屏 / 音效 / 更多 */
+  /** 右侧工具栏：聊天 / 设置 / 金币 / 记录 / 全屏 / 更多 */
   bindToolRail() {
     const fs = $('#btnFullscreen', this.root);
     if (fs) {
       fs.addEventListener('click', () => this.toggleFullscreen());
-    }
-    const snd = $('#btnSound', this.root);
-    if (snd) {
-      snd.addEventListener('click', () => {
-        this.soundOn = !this.soundOn;
-        snd.textContent = this.soundOn ? '♫' : '♪';
-        snd.style.opacity = this.soundOn ? '1' : '.5';
-      });
     }
     const more = $('#btnMore', this.root);
     if (more) {
@@ -331,6 +339,74 @@ export class TableView {
         this.toggleOptionsPanel();
       });
     }
+    const st = $('#btnSettings', this.root);
+    if (st) {
+      st.addEventListener('click', () => this.toggleOptionsPanel());
+    }
+    // 聊天 / 金币 / 记录：暂未实现，给出提示
+    for (const [id, label] of [['#btnChat', '聊天'], ['#btnWallet', '金币'], ['#btnRecord', '对局记录']]) {
+      const b = $(id, this.root);
+      if (b) b.addEventListener('click', () => this.showHint(`${label}功能开发中`));
+    }
+  }
+
+  /** 顶部时钟 */
+  startClock() {
+    const tick = () => {
+      const c = this.el.clock;
+      if (!c) return;
+      const d = new Date();
+      c.textContent = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    };
+    tick();
+    this.clockTimer = setInterval(tick, 20000);
+  }
+
+  /** 居中提示条 */
+  showHint(text) {
+    if (!text) return;
+    const old = $('.ui-hint', this.root);
+    if (old) old.remove();
+    const el = document.createElement('div');
+    el.className = 'ui-hint';
+    el.textContent = text;
+    this.root.appendChild(el);
+    setTimeout(() => el.remove(), 2600);
+  }
+
+  /**
+   * 长按牌桌空白处：隐藏/恢复局内 UI
+   * 按住 ≥500ms 隐藏，松开恢复
+   */
+  bindLongPress() {
+    const board = $('.board', this.root);
+    if (!board) return;
+    let timer = null;
+    let fired = false;
+
+    const start = (e) => {
+      // 点在牌/按钮/工具栏上不触发
+      if (e.target.closest('.tile, .btn, .tool-btn, .seat-card, .hand, .panel, input, select')) return;
+      fired = false;
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        fired = true;
+        document.body.classList.add('ui-hidden');
+        this.showHint('已隐藏局内 UI，松开可恢复');
+      }, 500);
+    };
+
+    const end = () => {
+      clearTimeout(timer);
+      if (document.body.classList.contains('ui-hidden')) {
+        document.body.classList.remove('ui-hidden');
+      }
+    };
+
+    board.addEventListener('pointerdown', start);
+    board.addEventListener('pointerup', end);
+    board.addEventListener('pointercancel', end);
+    board.addEventListener('pointerleave', end);
   }
 
   /** 展开/收起房间设置面板 */
@@ -362,7 +438,8 @@ export class TableView {
 
   /** 生成牌墙（绿色牌摞，双层：底层白脚 + 上层绿面） */
   renderWalls(total = 136) {
-    const counts = { top: 17, left: 17, right: 17, bottom: 17 };
+    // 参考欢乐麻将：上下各 17 张长墙，左右各 7 张短墙（双排交错）
+    const counts = { top: 17, left: 7, right: 7, bottom: 17 };
     for (const [key, n] of Object.entries(counts)) {
       const wall = this.el.walls?.[key];
       if (!wall) continue;
@@ -406,6 +483,24 @@ export class TableView {
     }
     if (this.el.compassBase) {
       this.el.compassBase.textContent = `底分: ${base}`;
+    }
+    // 罗盘中心的剩余牌数（绿色数字牌）
+    if (this.el.compassCore) {
+      const left = Math.max(0, Number(s.wallRemaining) || 0);
+      this.el.compassCore.textContent = String(left).padStart(2, '0');
+    }
+    // 顶部左侧的剩余牌数
+    if (this.el.wallLeft) {
+      this.el.wallLeft.textContent = String(Math.max(0, Number(s.wallRemaining) || 0));
+    }
+
+    // 罗盘上方：最新弃牌
+    if (this.el.compassLast) {
+      this.el.compassLast.innerHTML = '';
+      const ld = s.lastDiscard;
+      if (ld && ld.tile != null) {
+        this.el.compassLast.appendChild(renderTile(ld.tile, { small: true }));
+      }
     }
   }
 
@@ -451,16 +546,25 @@ export class TableView {
 
     return `
       <div class="seat-card ${cls}${seat === s.turn ? ' seat-card--turn' : ''}${s.winners?.includes(seat) ? ' seat-card--win' : ''}">
+        <div class="seat-card__float">漂 ${this.floatScore(s, seat)} 分</div>
         ${handRow}
         <div class="seat-card__head">
           <span class="seat-card__name">${escapeHtml(name)}${isMe ? '<em>(我)</em>' : ''}</span>
           <span class="seat-card__tags">${tags.join('')}</span>
         </div>
         <div class="seat-card__score">${s.scores?.[seat] ?? 0}</div>
-        ${count > 0 && isMe ? '' : ''}
         <div class="seat-card__melds">${melds}</div>
       </div>
     `;
+  }
+
+  /** 「漂 N 分」标签：表示该玩家的飘分（浮动分数） */
+  floatScore(s, seat) {
+    const score = s.scores?.[seat] ?? 0;
+    const base = s.options?.baseScore ?? 5;
+    if (!base) return 0;
+    const drift = Math.round((score % base) / base * 10);
+    return Math.abs(drift);
   }
 
   /** 左侧/右侧玩家卡：头像位 + 分数横幅（欢乐麻将样式） */
@@ -487,6 +591,7 @@ export class TableView {
 
     return `
       <div class="seat-card seat-card--${side}${seat === s.turn ? ' seat-card--turn' : ''}${s.winners?.includes(seat) ? ' seat-card--win' : ''}">
+        <div class="seat-card__float">漂 ${this.floatScore(s, seat)} 分</div>
         ${handRow}
         <div class="seat-card__head">
           <span class="seat-card__name">${escapeHtml(name)}${isMe ? '<em>(我)</em>' : ''}</span>
@@ -540,11 +645,8 @@ export class TableView {
 
     for (const t of sorted) {
       const el = renderTile(t, { points: !ting });
-      // 欢乐麻将风格：自己的手牌默认也用绿牌背（点开才看牌面）
-      // 但保留牌面显示开关：按住或点击查看
-      el.classList.add('tile--down');
-      el.dataset.tile = t;
-      el.dataset.code = tileCode(t);
+      // 欢乐麻将：自己的手牌牌面朝上（仅报听后倒扣）
+      if (ting) el.classList.add('tile--down');
       if (!ting && drawnTile != null && t === drawnTile) {
         el.classList.add('tile--drawn');
       }

@@ -6,12 +6,12 @@
  *   - 客户端（guest）：只发意图，渲染收到的状态
  */
 
-import { MahjongGame, PHASE, TURN } from './core/game.js?v=20261214-13';
-import { RobotBot, randomBotName } from './core/bot.js?v=20261214-13';
-import { HostPeer, GuestPeer, MSG, ACT, makeRoomCode, saveSession, loadSession, clearSession } from './net/peer.js?v=20261214-13';
-import { ScoreStore } from './data/store.js?v=20261214-13';
-import { TableView, escapeHtml } from './ui/table.js?v=20261214-13';
-import { DEFAULT_OPTIONS } from './core/score.js?v=20261214-13';
+import { MahjongGame, PHASE, TURN } from './core/game.js?v=20261214-14';
+import { RobotBot, randomBotName } from './core/bot.js?v=20261214-14';
+import { HostPeer, GuestPeer, MSG, ACT, makeRoomCode, saveSession, loadSession, clearSession } from './net/peer.js?v=20261214-14';
+import { ScoreStore } from './data/store.js?v=20261214-14';
+import { TableView, escapeHtml } from './ui/table.js?v=20261214-14';
+import { DEFAULT_OPTIONS } from './core/score.js?v=20261214-14';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
