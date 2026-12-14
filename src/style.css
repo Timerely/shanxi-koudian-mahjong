@@ -858,8 +858,8 @@ input:focus, select:focus { border-color: var(--gold); }
 
 .tile__dot {
   position: absolute;
-  width: 36%; aspect-ratio: 1;
-  margin: -18% 0 0 -18%;
+  width: 30%; aspect-ratio: 1;
+  margin: -15% 0 0 -15%;
   border-radius: 50%;
   background:
     radial-gradient(circle at 50% 50%,

@@ -7,7 +7,7 @@
  * 注意：扣点麻将 **不可吃**，所以顺子只能自己摸出来。
  */
 
-import { SUIT, tilePoints, isNumberTile, tileGroup } from './tiles.js?v=20261214-19';
+import { SUIT, tilePoints, isNumberTile, tileGroup } from './tiles.js?v=20261214-21';
 
 /** 把 14 张（或 n 张）牌整理成计数字典 {tile: count} */
 export function countTiles(hand) {
