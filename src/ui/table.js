@@ -16,7 +16,7 @@
  *   - 牌背为竹绿色
  */
 
-import { tileName, tileCode, tilePoints, SUIT } from '../core/tiles.js?v=20261213-3';
+import { tileName, tileCode, tilePoints, SUIT } from '../core/tiles.js?v=20261214-13';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -188,6 +188,35 @@ export class TableView {
   build() {
     this.root.innerHTML = `
       <div class="board">
+        <!-- 牌墙（绿色牌摞，装饰层） -->
+        <div class="walls" aria-hidden="true">
+          <div class="wall wall--top"></div>
+          <div class="wall wall--left"></div>
+          <div class="wall wall--right"></div>
+          <div class="wall wall--bottom"></div>
+        </div>
+
+        <!-- 腾讯欢乐麻将水印 -->
+        <div class="watermark" aria-hidden="true">腾讯欢乐麻将</div>
+
+        <!-- 中央罗盘（东南西北） -->
+        <div class="compass" aria-hidden="true">
+          <div class="compass__ring"></div>
+          <div class="compass__inner"></div>
+          <span class="compass__dir compass__dir--n">北</span>
+          <span class="compass__dir compass__dir--s">南</span>
+          <span class="compass__dir compass__dir--w">西</span>
+          <span class="compass__dir compass__dir--e">东</span>
+          <div class="compass__core"></div>
+        </div>
+        <div class="compass__label compass__label--top">
+          <div class="compass__title">推倒胡 · 忻州</div>
+        </div>
+        <div class="compass__label compass__label--bottom">
+          <div class="compass__sub" id="compassRoom">忻州扣点</div>
+          <div class="compass__sub" id="compassBase">底分: 5</div>
+        </div>
+
         <!-- 顶部信息条 -->
         <div class="board__top">
           <span class="hud" id="roomCode"></span>
@@ -207,7 +236,7 @@ export class TableView {
           <!-- 左侧玩家 -->
           <div class="board__side board__side--left" id="sideLeft"></div>
 
-          <!-- 中央：弃牌区（对家座位卡独立成列，不遮挡弃牌） -->
+          <!-- 中央：弃牌区 -->
           <div class="board__center">
             <div class="board__center-area">
               <div class="discard-area" id="discards"></div>
@@ -219,7 +248,7 @@ export class TableView {
           <div class="board__side board__side--right" id="sideRight"></div>
         </div>
 
-        <!-- 对家（上家）玩家信息：单独一行放在顶部 HUD 下方 -->
+        <!-- 对家（上家）玩家信息 -->
         <div class="board__across" id="seatAcross"></div>
 
         <!-- 自己手牌 + 操作 -->
@@ -237,6 +266,16 @@ export class TableView {
 
         <!-- 结算面板 -->
         <div class="panel panel--settlement" id="settlePanel" hidden></div>
+
+        <!-- 右侧竖排工具栏 -->
+        <div class="tool-rail">
+          <button class="tool-btn" id="btnFullscreen" title="全屏">⛶</button>
+          <button class="tool-btn" id="btnSound" title="音效">♪</button>
+          <button class="tool-btn" id="btnMore" title="更多">⋯</button>
+        </div>
+
+        <!-- 左下角视角提示 -->
+        <div class="view-hint" title="切换视角">◀</div>
       </div>
     `;
 
@@ -258,7 +297,82 @@ export class TableView {
       optsPanel: $('#optsPanel', this.root),
       optsGrid: $('#optsGrid', this.root),
       settlePanel: $('#settlePanel', this.root),
+      compassRoom: $('#compassRoom', this.root),
+      compassBase: $('#compassBase', this.root),
+      walls: {
+        top: $('.wall--top', this.root),
+        left: $('.wall--left', this.root),
+        right: $('.wall--right', this.root),
+        bottom: $('.wall--bottom', this.root),
+      },
     };
+
+    this.bindToolRail();
+    this.renderWalls(136);
+  }
+
+  /** 右侧工具栏：全屏 / 音效 / 更多 */
+  bindToolRail() {
+    const fs = $('#btnFullscreen', this.root);
+    if (fs) {
+      fs.addEventListener('click', () => this.toggleFullscreen());
+    }
+    const snd = $('#btnSound', this.root);
+    if (snd) {
+      snd.addEventListener('click', () => {
+        this.soundOn = !this.soundOn;
+        snd.textContent = this.soundOn ? '♫' : '♪';
+        snd.style.opacity = this.soundOn ? '1' : '.5';
+      });
+    }
+    const more = $('#btnMore', this.root);
+    if (more) {
+      more.addEventListener('click', () => {
+        this.toggleOptionsPanel();
+      });
+    }
+  }
+
+  /** 展开/收起房间设置面板 */
+  toggleOptionsPanel() {
+    this.optsOpen = !this.optsOpen;
+    const p = this.el.optsPanel;
+    if (p) p.hidden = !this.optsOpen;
+    if (this.optsOpen && this.optsOptions) {
+      this.renderOptions(this.optsOptions, true, this.optsOnChange);
+    }
+    return this.optsOpen;
+  }
+
+  /**
+   * 全屏切换：优先请求浏览器全屏，同时切换沉浸模式（隐藏房间栏）
+   */
+  toggleFullscreen() {
+    document.body.classList.toggle('is-immersive');
+    const immersive = document.body.classList.contains('is-immersive');
+    try {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.().catch(() => {});
+      } else {
+        document.exitFullscreen?.().catch(() => {});
+      }
+    } catch { /* 浏览器不支持全屏时仅切换沉浸模式 */ }
+    return immersive;
+  }
+
+  /** 生成牌墙（绿色牌摞，双层：底层白脚 + 上层绿面） */
+  renderWalls(total = 136) {
+    const counts = { top: 17, left: 17, right: 17, bottom: 17 };
+    for (const [key, n] of Object.entries(counts)) {
+      const wall = this.el.walls?.[key];
+      if (!wall) continue;
+      wall.innerHTML = '';
+      for (let i = 0; i < n; i++) {
+        const t = document.createElement('div');
+        t.className = 'wall__tile';
+        wall.appendChild(t);
+      }
+    }
   }
 
   setSeat(seat) { this.mySeat = seat; }
@@ -281,9 +395,18 @@ export class TableView {
     this.el.roomCode.textContent = `房间 ${s.roomCode || ''}`;
     this.el.roundNo.textContent = `第 ${s.roundNo} 局`;
     this.el.wallCount.textContent = `余 ${s.wallRemaining} 张`;
-    this.el.baseInfo.textContent = `底分 ${s.options?.baseScore ?? 5}`;
+    const base = s.options?.baseScore ?? 5;
+    this.el.baseInfo.textContent = `底分 ${base}`;
     const dealerName = s.players?.[s.dealer] || `座位${s.dealer + 1}`;
     this.el.dealerInfo.textContent = `庄家：${dealerName}`;
+
+    // 罗盘下方的「菜鸟场 / 底分」文案
+    if (this.el.compassRoom) {
+      this.el.compassRoom.textContent = `${s.roomCode ? '房间 ' + s.roomCode : '忻州扣点'}场`;
+    }
+    if (this.el.compassBase) {
+      this.el.compassBase.textContent = `底分: ${base}`;
+    }
   }
 
   /** 渲染四方玩家（对家/左家/右家/自己） */
@@ -293,8 +416,8 @@ export class TableView {
     const right = (s.dealer + 1) % 4;
 
     this.el.seatAcross.innerHTML = this.seatCard(s, across, 'seat-card--across');
-    this.el.sideLeft.innerHTML = this.seatCard(s, left, 'seat-card--left');
-    this.el.sideRight.innerHTML = this.seatCard(s, right, 'seat-card--right');
+    this.el.sideLeft.innerHTML = this.seatCardSide(s, left, 'left');
+    this.el.sideRight.innerHTML = this.seatCardSide(s, right, 'right');
     this.el.seatSelf.innerHTML = this.seatCard(s, this.mySeat, 'seat-card--self');
   }
 
@@ -319,21 +442,57 @@ export class TableView {
 
     const count = Array.isArray(s.hands?.[seat]) ? s.hands[seat].length : (s.hands?.[seat] ?? 0);
 
-    // 小牌堆（背面）表示手牌数
-    let mini = '';
-    if (!isMe) {
+    // 对手手牌：一排绿色牌背（欢乐麻将风格）
+    let handRow = '';
+    if (!isMe && count > 0) {
       const backs = Math.min(count, 14);
-      mini = `<div class="mini-back">${'<i></i>'.repeat(backs)}</div>`;
+      handRow = `<div class="opp-hand">${'<i></i>'.repeat(backs)}</div>`;
     }
 
     return `
       <div class="seat-card ${cls}${seat === s.turn ? ' seat-card--turn' : ''}${s.winners?.includes(seat) ? ' seat-card--win' : ''}">
+        ${handRow}
         <div class="seat-card__head">
           <span class="seat-card__name">${escapeHtml(name)}${isMe ? '<em>(我)</em>' : ''}</span>
           <span class="seat-card__tags">${tags.join('')}</span>
         </div>
         <div class="seat-card__score">${s.scores?.[seat] ?? 0}</div>
-        ${mini}
+        ${count > 0 && isMe ? '' : ''}
+        <div class="seat-card__melds">${melds}</div>
+      </div>
+    `;
+  }
+
+  /** 左侧/右侧玩家卡：头像位 + 分数横幅（欢乐麻将样式） */
+  seatCardSide(s, seat, side) {
+    const isMe = seat === this.mySeat;
+    const name = s.players?.[seat] || `座位${seat + 1}`;
+    const tags = [];
+    if (seat === s.dealer) tags.push('<span class="tag tag--dealer">庄</span>');
+    if (s.declaredTing?.[seat]) tags.push('<span class="tag tag--ting">听</span>');
+    if (s.kongCount?.[seat]) tags.push(`<span class="tag">杠${s.kongCount[seat]}</span>`);
+
+    const melds = (s.melds?.[seat] || []).map((m) => {
+      const nm = m.type === 'peng' ? '碰' : m.type === 'gang' ? '杠'
+        : m.type === 'buGang' ? '补杠' : '暗杠';
+      return `<div class="meld${m.type === 'anGang' ? ' meld--an' : ''}">
+        <span class="meld__tile">${tileName(m.tile)}</span>
+        <span class="meld__label">${nm}</span>
+      </div>`;
+    }).join('');
+
+    const count = Array.isArray(s.hands?.[seat]) ? s.hands[seat].length : (s.hands?.[seat] ?? 0);
+    const backs = Math.min(count, 14);
+    const handRow = count > 0 ? `<div class="opp-hand opp-hand--${side}">${'<i></i>'.repeat(backs)}</div>` : '';
+
+    return `
+      <div class="seat-card seat-card--${side}${seat === s.turn ? ' seat-card--turn' : ''}${s.winners?.includes(seat) ? ' seat-card--win' : ''}">
+        ${handRow}
+        <div class="seat-card__head">
+          <span class="seat-card__name">${escapeHtml(name)}${isMe ? '<em>(我)</em>' : ''}</span>
+          <span class="seat-card__tags">${tags.join('')}</span>
+        </div>
+        <div class="seat-card__score">${s.scores?.[seat] ?? 0}</div>
         <div class="seat-card__melds">${melds}</div>
       </div>
     `;
@@ -381,7 +540,11 @@ export class TableView {
 
     for (const t of sorted) {
       const el = renderTile(t, { points: !ting });
-      if (ting) el.classList.add('tile--down');
+      // 欢乐麻将风格：自己的手牌默认也用绿牌背（点开才看牌面）
+      // 但保留牌面显示开关：按住或点击查看
+      el.classList.add('tile--down');
+      el.dataset.tile = t;
+      el.dataset.code = tileCode(t);
       if (!ting && drawnTile != null && t === drawnTile) {
         el.classList.add('tile--drawn');
       }
@@ -523,12 +686,14 @@ export class TableView {
     });
   }
 
-  /** 房间设置面板 */
+  /** 房间设置面板（默认收起，点工具栏「⋯」展开） */
   renderOptions(options, canEdit, onChange) {
     const grid = this.el.optsGrid;
     const p = this.el.optsPanel;
     if (!canEdit) { p.hidden = true; return; }
-    p.hidden = false;
+    p.hidden = !this.optsOpen;
+    this.optsOptions = options;
+    this.optsOnChange = onChange;
     const fields = [
       { key: 'baseScore', label: '底分（每局起分）', type: 'number', min: 1 },
       { key: 'mingKongMultiplier', label: '明杠倍数', type: 'number', min: 1 },
