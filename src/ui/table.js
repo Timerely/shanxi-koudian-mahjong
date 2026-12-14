@@ -16,7 +16,7 @@
  *   - 牌背为竹绿色
  */
 
-import { tileName, tileCode, tilePoints, SUIT } from '../core/tiles.js?v=20261214-14';
+import { tileName, tileCode, tilePoints, SUIT } from '../core/tiles.js?v=20261214-15';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -188,7 +188,7 @@ export class TableView {
   build() {
     this.root.innerHTML = `
       <div class="board">
-        <!-- 牌墙（绿色牌摞，装饰层） -->
+        <!-- 牌墙（立体双排交错，贴紧玩家卡） -->
         <div class="walls" aria-hidden="true">
           <div class="wall wall--top"></div>
           <div class="wall wall--left"></div>
@@ -198,6 +198,12 @@ export class TableView {
 
         <!-- 腾讯欢乐麻将水印 -->
         <div class="watermark" aria-hidden="true">腾讯欢乐麻将</div>
+
+        <!-- 四角玩家卡浮层 -->
+        <div class="corner corner--tl" id="cornerTL"></div>
+        <div class="corner corner--tr" id="cornerTR"></div>
+        <div class="corner corner--bl" id="cornerBL"></div>
+        <div class="corner corner--br" id="cornerBR"></div>
 
         <!-- 中央罗盘（东南西北） -->
         <div class="compass" aria-hidden="true">
@@ -232,29 +238,14 @@ export class TableView {
         <!-- 操作提示横幅（碰 / 杠 / 胡 / 听） -->
         <div class="banner" id="banner" hidden></div>
 
-        <!-- 牌桌主体：左 / 中 / 右 -->
-        <div class="board__body">
-          <!-- 左侧玩家 -->
-          <div class="board__side board__side--left" id="sideLeft"></div>
-
-          <!-- 中央：弃牌区 -->
-          <div class="board__center">
-            <div class="board__center-area">
-              <div class="discard-area" id="discards"></div>
-              <div class="center-msg" id="centerMsg"></div>
-            </div>
-          </div>
-
-          <!-- 右侧玩家 -->
-          <div class="board__side board__side--right" id="sideRight"></div>
+        <!-- 牌桌主体：中央弃牌区（绝对定位在罗盘四周） -->
+        <div class="board__center-area">
+          <div class="discard-area" id="discards"></div>
+          <div class="center-msg" id="centerMsg"></div>
         </div>
-
-        <!-- 对家（上家）玩家信息 -->
-        <div class="board__across" id="seatAcross"></div>
 
         <!-- 自己手牌 + 操作 -->
         <div class="board__hand">
-          <div class="board__self-seat" id="seatSelf"></div>
           <div class="hand" id="myHand"></div>
           <div class="hand-actions" id="handActions"></div>
         </div>
@@ -296,10 +287,10 @@ export class TableView {
       baseInfo: $('#baseInfo', this.root),
       dealerInfo: $('#dealerInfo', this.root),
       banner: $('#banner', this.root),
-      sideLeft: $('#sideLeft', this.root),
-      sideRight: $('#sideRight', this.root),
-      seatAcross: $('#seatAcross', this.root),
-      seatSelf: $('#seatSelf', this.root),
+      cornerTL: $('#cornerTL', this.root),
+      cornerTR: $('#cornerTR', this.root),
+      cornerBL: $('#cornerBL', this.root),
+      cornerBR: $('#cornerBR', this.root),
       discards: $('#discards', this.root),
       centerMsg: $('#centerMsg', this.root),
       myHand: $('#myHand', this.root),
@@ -504,26 +495,38 @@ export class TableView {
     }
   }
 
-  /** 渲染四方玩家（对家/左家/右家/自己） */
+  /**
+   * 渲染四方玩家到四个角落浮层
+   * 欢乐麻将布局：
+   *   左上 = 上家   右上 = 对家
+   *   左下 = 下家   右下 = 自己
+   */
   renderPlayers(s) {
     const across = (s.dealer + 2) % 4;
     const left = (s.dealer + 3) % 4;
     const right = (s.dealer + 1) % 4;
 
-    this.el.seatAcross.innerHTML = this.seatCard(s, across, 'seat-card--across');
-    this.el.sideLeft.innerHTML = this.seatCardSide(s, left, 'left');
-    this.el.sideRight.innerHTML = this.seatCardSide(s, right, 'right');
-    this.el.seatSelf.innerHTML = this.seatCard(s, this.mySeat, 'seat-card--self');
+    this.el.cornerTL.innerHTML = this.seatCard(s, left, 'tl');
+    this.el.cornerTR.innerHTML = this.seatCard(s, across, 'tr');
+    this.el.cornerBL.innerHTML = this.seatCard(s, right, 'bl');
+    this.el.cornerBR.innerHTML = this.seatCard(s, this.mySeat, 'br');
   }
 
-  /** 单个玩家卡片 */
-  seatCard(s, seat, cls) {
+  /** 头像：首字（彩色底纹） */
+  avatar(name, seat, isDealer) {
+    const ch = (name || '?').trim().charAt(0) || '?';
+    const hue = (seat * 67 + 200) % 360;
+    return `<span class="avatar${isDealer ? ' avatar--dealer' : ''}" style="--h:${hue}">${escapeHtml(ch)}</span>`;
+  }
+
+  /** 单个玩家卡片（四角浮层） */
+  seatCard(s, seat, pos) {
     const isMe = seat === this.mySeat;
     const name = s.players?.[seat] || `座位${seat + 1}`;
+    const isDealer = seat === s.dealer;
     const tags = [];
-    if (seat === s.dealer) tags.push('<span class="tag tag--dealer">庄</span>');
+    if (isDealer) tags.push('<span class="tag tag--dealer">庄</span>');
     if (s.declaredTing?.[seat]) tags.push('<span class="tag tag--ting">听</span>');
-    if (s.hasPenged?.[seat]) tags.push('<span class="tag tag--peng">自摸</span>');
     if (s.kongCount?.[seat]) tags.push(`<span class="tag">杠${s.kongCount[seat]}</span>`);
 
     const melds = (s.melds?.[seat] || []).map((m) => {
@@ -537,7 +540,7 @@ export class TableView {
 
     const count = Array.isArray(s.hands?.[seat]) ? s.hands[seat].length : (s.hands?.[seat] ?? 0);
 
-    // 对手手牌：一排绿色牌背（欢乐麻将风格）
+    // 对手手牌：一排绿色牌背（自己的在底部主手牌区）
     let handRow = '';
     if (!isMe && count > 0) {
       const backs = Math.min(count, 14);
@@ -545,14 +548,19 @@ export class TableView {
     }
 
     return `
-      <div class="seat-card ${cls}${seat === s.turn ? ' seat-card--turn' : ''}${s.winners?.includes(seat) ? ' seat-card--win' : ''}">
+      <div class="seat-card seat-card--${pos}${seat === s.turn ? ' seat-card--turn' : ''}${s.winners?.includes(seat) ? ' seat-card--win' : ''}">
         <div class="seat-card__float">漂 ${this.floatScore(s, seat)} 分</div>
-        ${handRow}
-        <div class="seat-card__head">
-          <span class="seat-card__name">${escapeHtml(name)}${isMe ? '<em>(我)</em>' : ''}</span>
-          <span class="seat-card__tags">${tags.join('')}</span>
+        <div class="seat-card__row">
+          ${this.avatar(name, seat, isDealer)}
+          <div class="seat-card__info">
+            <div class="seat-card__head">
+              <span class="seat-card__name">${escapeHtml(name)}${isMe ? '<em>(我)</em>' : ''}</span>
+              <span class="seat-card__tags">${tags.join('')}</span>
+            </div>
+            <div class="seat-card__score">${s.scores?.[seat] ?? 0}</div>
+          </div>
         </div>
-        <div class="seat-card__score">${s.scores?.[seat] ?? 0}</div>
+        ${handRow}
         <div class="seat-card__melds">${melds}</div>
       </div>
     `;
@@ -565,42 +573,6 @@ export class TableView {
     if (!base) return 0;
     const drift = Math.round((score % base) / base * 10);
     return Math.abs(drift);
-  }
-
-  /** 左侧/右侧玩家卡：头像位 + 分数横幅（欢乐麻将样式） */
-  seatCardSide(s, seat, side) {
-    const isMe = seat === this.mySeat;
-    const name = s.players?.[seat] || `座位${seat + 1}`;
-    const tags = [];
-    if (seat === s.dealer) tags.push('<span class="tag tag--dealer">庄</span>');
-    if (s.declaredTing?.[seat]) tags.push('<span class="tag tag--ting">听</span>');
-    if (s.kongCount?.[seat]) tags.push(`<span class="tag">杠${s.kongCount[seat]}</span>`);
-
-    const melds = (s.melds?.[seat] || []).map((m) => {
-      const nm = m.type === 'peng' ? '碰' : m.type === 'gang' ? '杠'
-        : m.type === 'buGang' ? '补杠' : '暗杠';
-      return `<div class="meld${m.type === 'anGang' ? ' meld--an' : ''}">
-        <span class="meld__tile">${tileName(m.tile)}</span>
-        <span class="meld__label">${nm}</span>
-      </div>`;
-    }).join('');
-
-    const count = Array.isArray(s.hands?.[seat]) ? s.hands[seat].length : (s.hands?.[seat] ?? 0);
-    const backs = Math.min(count, 14);
-    const handRow = count > 0 ? `<div class="opp-hand opp-hand--${side}">${'<i></i>'.repeat(backs)}</div>` : '';
-
-    return `
-      <div class="seat-card seat-card--${side}${seat === s.turn ? ' seat-card--turn' : ''}${s.winners?.includes(seat) ? ' seat-card--win' : ''}">
-        <div class="seat-card__float">漂 ${this.floatScore(s, seat)} 分</div>
-        ${handRow}
-        <div class="seat-card__head">
-          <span class="seat-card__name">${escapeHtml(name)}${isMe ? '<em>(我)</em>' : ''}</span>
-          <span class="seat-card__tags">${tags.join('')}</span>
-        </div>
-        <div class="seat-card__score">${s.scores?.[seat] ?? 0}</div>
-        <div class="seat-card__melds">${melds}</div>
-      </div>
-    `;
   }
 
   /** 中央弃牌区：按座位分区，逆时针排布 */

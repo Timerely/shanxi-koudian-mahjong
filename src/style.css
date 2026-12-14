@@ -286,28 +286,20 @@ input:focus, select:focus { border-color: var(--gold); }
   text-shadow: none;
 }
 
-/* 主体三栏 */
-.board__body {
-  flex: 1;
-  min-height: 0;
-  display: grid;
-  grid-template-columns: 124px 1fr 124px;
-  gap: 4px 10px;
-  padding: 0 14px;
-  position: relative;
-  z-index: 10;
+/* 四角浮层容器 */
+.corner {
+  position: absolute;
+  z-index: 22;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  pointer-events: none;
 }
-
-.board__side { min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 10px; }
-.board__side--left { align-items: flex-start; }
-.board__side--right { align-items: flex-end; }
-
-.board__center {
-  min-width: 0; min-height: 0;
-  position: relative;
-  display: flex; flex-direction: column;
-  overflow: hidden;
-}
+.corner > * { pointer-events: auto; }
+.corner--tl { top: 46px; left: 52px; }
+.corner--tr { top: 46px; right: 52px; align-items: flex-end; }
+.corner--bl { bottom: 122px; left: 52px; }
+.corner--br { bottom: 122px; right: 52px; align-items: flex-end; }
 
 /* ============================================================
    中央罗盘（东南西北）
@@ -502,7 +494,7 @@ input:focus, select:focus { border-color: var(--gold); }
 
 /* 牌墙：左右两段短墙（贴玩家卡），上下两段长墙 */
 .wall--left {
-  left: 11%; top: 50%; transform: translateY(-50%);
+  left: 19%; top: 50%; transform: translateY(-50%);
   flex-direction: column;
   gap: 22px;
 }
@@ -514,7 +506,7 @@ input:focus, select:focus { border-color: var(--gold); }
 
 /* 右家牌墙：上下双排交错 */
 .wall--right {
-  right: 11%; top: 50%; transform: translateY(-50%);
+  right: 19%; top: 50%; transform: translateY(-50%);
   flex-direction: column;
   gap: 22px;
 }
@@ -528,11 +520,12 @@ input:focus, select:focus { border-color: var(--gold); }
    ============================================================ */
 
 .board__center-area {
-  flex: 1;
-  min-height: 0; min-width: 0;
-  position: relative;
+  position: absolute;
+  inset: 0;
   z-index: 8;
+  pointer-events: none;
 }
+.board__center-area > * { pointer-events: auto; }
 
 .discard-area {
   position: absolute;
@@ -546,7 +539,7 @@ input:focus, select:focus { border-color: var(--gold); }
   gap: 1px;
   align-content: flex-start;
   padding: 2px;
-  max-width: 34%;
+  max-width: 26%;
 }
 .discard-pile::before {
   content: attr(data-label);
@@ -559,11 +552,11 @@ input:focus, select:focus { border-color: var(--gold); }
 }
 .discard-pile__empty { display: block; width: 100%; height: 3px; }
 
-/* 四家弃牌区：围绕罗盘呈方形分布（靠近中心） */
-.discard-pile[data-seat="2"] { top: 8%;  left: 14%; }
-.discard-pile[data-seat="3"] { top: 8%;  right: 14%; }
-.discard-pile[data-seat="0"] { bottom: 16%; left: 14%; }
-.discard-pile[data-seat="1"] { bottom: 16%; right: 14%; }
+/* 四家弃牌区：散落在罗盘四周（紧贴中央） */
+.discard-pile[data-seat="2"] { top: 20%;  left: 27%; }
+.discard-pile[data-seat="3"] { top: 20%;  right: 27%; }
+.discard-pile[data-seat="0"] { bottom: 24%; left: 27%; }
+.discard-pile[data-seat="1"] { bottom: 24%; right: 27%; }
 
 .center-msg {
   position: absolute;
@@ -582,14 +575,36 @@ input:focus, select:focus { border-color: var(--gold); }
 
 .seat-card {
   position: relative;
-  background: linear-gradient(150deg, rgba(18, 78, 72, .92), rgba(6, 38, 35, .92));
-  border: 1px solid rgba(224, 182, 74, .3);
+  background: linear-gradient(150deg, rgba(16, 72, 66, .9), rgba(5, 34, 31, .92));
+  border: 1px solid rgba(224, 182, 74, .28);
   border-radius: 8px;
-  padding: 5px 8px;
-  min-width: 78px;
+  padding: 5px 8px 6px;
+  min-width: 92px;
   box-shadow: 0 5px 16px rgba(0,0,0,.5);
   transition: .2s;
 }
+
+/* 头像（方形，彩色底纹 + 首字） */
+.avatar {
+  width: 40px; height: 40px;
+  flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; font-weight: 700;
+  color: #fff;
+  background:
+    radial-gradient(circle at 34% 30%, rgba(255,255,255,.4) 0%, transparent 55%),
+    linear-gradient(150deg, hsl(var(--h, 200) 62% 52%), hsl(var(--h, 200) 62% 34%));
+  border: 2px solid rgba(224, 182, 74, .55);
+  border-radius: 6px;
+  box-shadow: 0 3px 8px rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.18);
+  text-shadow: 0 1px 3px rgba(0,0,0,.55);
+}
+.avatar--dealer { border-color: var(--gold-bright); box-shadow: 0 0 10px rgba(255,216,115,.55); }
+
+/* 头像 + 信息 横向行 */
+.seat-card__row { display: flex; align-items: center; gap: 7px; }
+.seat-card__info { min-width: 0; }
+
 /* 「漂 N 分」标签 */
 .seat-card__float {
   display: inline-block;
@@ -600,7 +615,7 @@ input:focus, select:focus { border-color: var(--gold); }
   border: 1px solid rgba(150,200,235,.4);
   border-radius: 3px;
   padding: 1px 6px;
-  margin-bottom: 3px;
+  margin-bottom: 4px;
   text-shadow: 0 1px 2px rgba(0,0,0,.6);
   white-space: nowrap;
 }
@@ -613,17 +628,23 @@ input:focus, select:focus { border-color: var(--gold); }
   border-color: var(--gold-bright);
 }
 
-/* 金色飘带（指向座位） */
+/* 金色飘带（指向桌心方向） */
 .seat-card::after {
   content: '';
   position: absolute;
-  width: 14px; height: 14px;
+  width: 13px; height: 13px;
   background: linear-gradient(135deg, var(--gold-bright), var(--gold-dim));
   box-shadow: 0 0 8px rgba(255,216,115,.5);
   z-index: 2;
 }
-.seat-card--left::after  { right: -6px; top: 50%; transform: translateY(-50%) rotate(45deg); }
-.seat-card--right::after { left: -6px;  top: 50%; transform: translateY(-50%) rotate(45deg); }
+/* 左上卡：飘带指向右下（朝桌心） */
+.seat-card--tl::after { right: -5px; bottom: -5px; transform: rotate(45deg); }
+/* 右上卡：飘带指向左下 */
+.seat-card--tr::after { left: -5px; bottom: -5px; transform: rotate(45deg); }
+/* 左下卡：飘带指向右上 */
+.seat-card--bl::after { right: -5px; top: -5px; transform: rotate(45deg); }
+/* 右下卡：飘带指向左上 */
+.seat-card--br::after { left: -5px; top: -5px; transform: rotate(45deg); }
 
 .seat-card__head { display: flex; flex-direction: column; gap: 2px; }
 .seat-card__name {
@@ -635,7 +656,7 @@ input:focus, select:focus { border-color: var(--gold); }
 .seat-card__tags { display: flex; gap: 3px; flex-wrap: wrap; }
 .seat-card__score {
   font-size: 17px; font-weight: 800; color: var(--gold-bright);
-  margin: 3px 0 1px; line-height: 1.1;
+  margin: 2px 0 1px; line-height: 1.1;
   text-shadow: 0 1px 3px rgba(0,0,0,.6);
 }
 .seat-card__melds { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 3px; }
@@ -682,53 +703,39 @@ input:focus, select:focus { border-color: var(--gold); }
     0 2px 4px rgba(0,0,0,.5),
     inset 0 1px 0 rgba(255,255,255,.28);
 }
-/* 左/右家的手牌横排（不用竖排，避免卡片过高） */
-.opp-hand--left, .opp-hand--right {
-  flex-direction: row;
-  flex-wrap: wrap;
-  max-width: 96px;
-  margin-bottom: 4px;
-}
-.opp-hand--left i, .opp-hand--right i { width: 9px; height: 13px; }
-
-/* 对家（上）横向卡 */
-.board__across {
-  flex-shrink: 0;
+/* 对手手牌行：一排绿色牌背（欢乐麻将风格） */
+.opp-hand {
   display: flex;
-  justify-content: center;
-  padding: 0 8px 3px;
-  z-index: 12;
-}
-.board__across .seat-card {
-  min-width: 0;
-  padding: 5px 9px;
-  display: flex; align-items: center; gap: 10px;
+  gap: 1px;
+  margin-top: 5px;
   flex-wrap: wrap;
+  max-width: 108px;
 }
-.board__across .seat-card__head { flex-direction: row; align-items: center; gap: 6px; }
-.board__across .seat-card__score { margin: 0; font-size: 16px; }
-.board__across .seat-card__melds { margin: 0; }
-.board__across .mini-back { margin: 0; }
-.board__across .opp-hand { margin: 0; }
-.board__across .seat-card::after { display: none; }
-
-/* 自己座位卡 */
-.board__self-seat { flex-shrink: 0; width: 112px; }
-.board__self-seat .seat-card { padding: 4px 6px; }
-.board__self-seat .seat-card__melds { margin-top: 2px; }
+.opp-hand i {
+  display: block;
+  width: 9px; height: 13px;
+  background: linear-gradient(168deg, var(--tile-back-lit) 0%, var(--tile-back) 52%, var(--tile-back-dim) 100%);
+  border-radius: 1px;
+  box-shadow:
+    0 1.5px 0 var(--tile-foot-dim),
+    0 2px 4px rgba(0,0,0,.5),
+    inset 0 1px 0 rgba(255,255,255,.28);
+}
 
 /* ============================================================
-   手牌区 —— 底部一排大号牌面
+   手牌区 —— 底部一排大号牌面（居中）
    ============================================================ */
 
 .board__hand {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
   flex-shrink: 0;
-  padding: 4px 10px 12px;
+  padding: 4px 10px 14px;
   z-index: 15;
   display: flex;
   align-items: flex-end;
-  gap: 10px;
-  position: relative;
+  justify-content: center;
+  gap: 14px;
 }
 
 .hand {
