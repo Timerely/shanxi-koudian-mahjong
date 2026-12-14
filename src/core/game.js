@@ -5,9 +5,9 @@
  * 客户端只发「意图」，host 校验后推进状态。
  */
 
-import { buildWall, shuffle, tilePoints, SUIT } from './tiles.js?v=20261214-24';
-import { countTiles, detectWinType, waitingTiles, canDeclareTing } from './win.js?v=20261214-24';
-import { settleRound, kongScore, computeWinScore, isPointAllowed, DEFAULT_OPTIONS } from './score.js?v=20261214-24';
+import { buildWall, shuffle, tilePoints, SUIT } from './tiles.js?v=20261214-25';
+import { countTiles, detectWinType, waitingTiles, canDeclareTing } from './win.js?v=20261214-25';
+import { settleRound, kongScore, computeWinScore, isPointAllowed, DEFAULT_OPTIONS } from './score.js?v=20261214-25';
 
 export const PHASE = {
   WAITING: 'waiting',   // 等人
@@ -47,6 +47,7 @@ export class MahjongGame {
       melds: [[], [], [], []],
       discardPiles: [[], [], [], []],
       drawnTile: [null, null, null, null], // 各家刚摸到的牌
+      hasDrawn: [false, false, false, false], // 本回合是否已摸牌（不摸牌不能出牌）
       declaredTing: [false, false, false, false],
       hasPenged: [false, false, false, false],  // 碰/杠后只能自摸胡（忻州规则）
       passedOn: [],                               // 已过胡的牌
@@ -98,6 +99,7 @@ export class MahjongGame {
     s.melds = [[], [], [], []];
     s.discardPiles = [[], [], [], []];
     s.drawnTile = [null, null, null, null];
+    s.hasDrawn = [false, false, false, false];
     s.declaredTing = [false, false, false, false];
     s.hasPenged = [false, false, false, false];   // 碰/杠后只能自摸胡（忻州规则）
     s.passedOn = [];                                // 已过胡的牌
@@ -137,6 +139,7 @@ export class MahjongGame {
     const dealerExtra = this.drawTile();
     if (dealerExtra !== null) s.hands[dealerSeat].push(dealerExtra);
     s.drawnTile[dealerSeat] = dealerExtra;
+    s.hasDrawn[dealerSeat] = true;
     s.turn = dealerSeat;
     s.phase = PHASE.PLAYING;
     s.pendingClaims = [];
@@ -164,6 +167,7 @@ export class MahjongGame {
     const t = this.drawTile();
     s.hands[seat].push(t);
     s.drawnTile[seat] = t;
+    s.hasDrawn[seat] = true;
     s.turn = seat;
     s.phase = PHASE.PLAYING;
     s.action = TURN.DISCARD;
@@ -172,10 +176,25 @@ export class MahjongGame {
 
   /**
    * 出牌（turn === DISCARD）
+   *
+   * 规则：必须先摸牌才能打牌。
+   * 判定依据：s.hasDrawn[seat] —— 本回合是否已摸过牌。
+   *   - 主动摸牌后 → true → 可以出牌
+   *   - 碰/杠/补杠/暗杠后引擎补牌 → true → 可以出牌
+   *   - 刚轮到自己、还没摸牌 → false → 拒绝出牌
+   *
+   * 注意：不能用 drawnTile 判定，因为出牌后 drawnTile 会被清空，
+   * 而 hasDrawn 表达的是「本回合的摸牌权限」。
    */
   discard(seat, tile) {
     const s = this.state;
     if (!this.canAct(seat)) return { ok: false, reason: '还没轮到你' };
+
+    // 未摸牌不能出牌
+    if (!s.hasDrawn[seat]) {
+      return { ok: false, reason: '必须先摸牌才能打牌' };
+    }
+
     const hand = s.hands[seat];
     const idx = hand.indexOf(tile);
     if (idx < 0) return { ok: false, reason: '手里没有这张牌' };
@@ -189,6 +208,7 @@ export class MahjongGame {
 
     hand.splice(idx, 1);
     s.drawnTile[seat] = null;
+    s.hasDrawn[seat] = false;
     s.discardPiles[seat].push(tile);
     s.lastDiscard = { seat, tile };
 
@@ -336,6 +356,7 @@ export class MahjongGame {
         // 忻州规则：杠牌后同样只能自摸胡
         if (this.options.pengOnlySelfDraw) s.hasPenged[seat] = true;
         s.drawnTile[seat] = drawT;
+        s.hasDrawn[seat] = true;
         if (drawT !== null) hand.push(drawT);
         s.turn = seat;
         s.phase = PHASE.PLAYING;
@@ -386,6 +407,7 @@ export class MahjongGame {
     const drawT = this.drawTile();
     if (drawT !== null) hand.push(drawT);
     s.drawnTile[seat] = drawT;
+    s.hasDrawn[seat] = true;
     s.action = TURN.DISCARD;
     return { ok: true, tile: drawT };
   }
@@ -408,6 +430,7 @@ export class MahjongGame {
     const drawT = this.drawTile();
     if (drawT !== null) hand.push(drawT);
     s.drawnTile[seat] = drawT;
+    s.hasDrawn[seat] = true;
     s.action = TURN.DISCARD;
     return { ok: true, tile: drawT };
   }
@@ -421,6 +444,8 @@ export class MahjongGame {
     s.turn = next;
     s.action = TURN.DRAW;
     s.phase = PHASE.PLAYING;
+    // 新回合：下一家还没摸牌，摸牌权清零
+    s.hasDrawn[next] = false;
     // 检查流局
     if (this.wallRemaining <= 0) {
       this.endRoundDraw();
@@ -526,6 +551,7 @@ export class MahjongGame {
       drawnTile: maskOthers
         ? s.drawnTile.map((t, i) => (i === viewerSeat ? t : null))
         : s.drawnTile.slice(),
+      hasDrawn: s.hasDrawn.slice(),
       passedOn: (s.passedOn || []).slice(),
       tingWaits: s.tingWaits.map((w) => w.slice()),
       kongPoints: s.kongPoints.slice(),

@@ -403,6 +403,39 @@ ok(isPointAllowed(10, false, DEFAULT_OPTIONS), '风字 10 点可以点炮');
   eq(detectWinType(countTiles(orphans))?.type, 'thirteenOrphans', '十三幺可胡');
 }
 
+// ============ 12. 必须先摸牌才能打牌 ============
+{
+  const g = new MahjongGame({
+    players: ['A','B','C','D'],
+    options: { ...DEFAULT_OPTIONS, baseScore: 5 },
+    rng: seededRng(202),
+  });
+  g.startRound(0);
+  const dealer = g.state.dealer;
+
+  // 庄家开局多摸一张 → 有摸牌权 → 可出牌
+  eq(g.state.hasDrawn[dealer], true, '庄家开局即有摸牌权（起手 14 张）');
+  const r1 = g.discard(dealer, g.state.hands[dealer][0]);
+  eq(r1.ok, true, '庄家开局可直接出牌');
+
+  // 出牌后摸牌权清零
+  eq(g.state.hasDrawn[dealer], false, '出牌后摸牌权清零');
+
+  // 下一家轮到但未摸牌 → 拒绝出牌
+  const next = g.state.turn;
+  eq(g.state.hasDrawn[next], false, '下一家未摸牌时无摸牌权');
+  const r2 = g.discard(next, g.state.hands[next][0]);
+  eq(r2.ok, false, '未摸牌不能出牌');
+  eq(r2.reason, '必须先摸牌才能打牌', '拒绝理由正确');
+
+  // 摸牌后 → 可出牌
+  const r3 = g.draw(next);
+  eq(r3.ok, true, '摸牌成功');
+  eq(g.state.hasDrawn[next], true, '摸牌后获得摸牌权');
+  const r4 = g.discard(next, g.state.hands[next][0]);
+  eq(r4.ok, true, '摸牌后可以出牌');
+}
+
 // ============ 输出 ============
 console.log(`\n${'='.repeat(50)}`);
 console.log(`  总计: 通过 ${pass}  失败 ${fail}`);

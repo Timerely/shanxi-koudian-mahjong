@@ -756,6 +756,15 @@ input:focus, select:focus { border-color: var(--gold); }
 }
 .hand--ting .tile--down { cursor: not-allowed; }
 
+/* 未摸牌：手牌置灰不可点 */
+.hand--locked .tile {
+  cursor: not-allowed;
+  filter: grayscale(.55) brightness(.82);
+  opacity: .72;
+}
+.hand--locked .tile:active { transform: none; }
+.tile--locked { cursor: not-allowed; }
+
 .hand-actions {
   display: flex; gap: 8px; justify-content: center;
   flex-shrink: 0; flex-wrap: wrap; max-width: 220px;

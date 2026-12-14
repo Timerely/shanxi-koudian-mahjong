@@ -6,12 +6,12 @@
  *   - 客户端（guest）：只发意图，渲染收到的状态
  */
 
-import { MahjongGame, PHASE, TURN } from './core/game.js?v=20261214-24';
-import { RobotBot, randomBotName } from './core/bot.js?v=20261214-24';
-import { HostPeer, GuestPeer, MSG, ACT, makeRoomCode, saveSession, loadSession, clearSession } from './net/peer.js?v=20261214-24';
-import { ScoreStore } from './data/store.js?v=20261214-24';
-import { TableView, escapeHtml } from './ui/table.js?v=20261214-24';
-import { DEFAULT_OPTIONS } from './core/score.js?v=20261214-24';
+import { MahjongGame, PHASE } from './core/game.js?v=20261214-25';
+import { RobotBot, randomBotName } from './core/bot.js?v=20261214-25';
+import { HostPeer, GuestPeer, MSG, ACT, makeRoomCode, saveSession, loadSession, clearSession } from './net/peer.js?v=20261214-25';
+import { ScoreStore } from './data/store.js?v=20261214-25';
+import { TableView, escapeHtml } from './ui/table.js?v=20261214-25';
+import { DEFAULT_OPTIONS } from './core/score.js?v=20261214-25';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -383,9 +383,10 @@ class App {
       const st = g.state;
       if (st.phase !== PHASE.PLAYING || st.turn !== seat) return;
 
-      // 已摸到牌（手上有牌可打）→ 决策出牌 / 报听 / 胡
-      const hasDrawn = st.drawnTile[seat] != null;
-      if (hasDrawn || st.action === TURN.DISCARD) {
+      // 已摸到牌 → 决策出牌 / 报听 / 胡
+      // 用 hasDrawn 判断（与引擎 discard() 守卫一致）：本回合摸过牌才允许出牌
+      const hasDrawn = !!st.hasDrawn?.[seat];
+      if (hasDrawn) {
         const d = bot.decide({
           hand: st.hands[seat],
           drawnTile: st.drawnTile[seat],

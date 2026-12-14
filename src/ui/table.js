@@ -16,7 +16,7 @@
  *   - 牌背为竹绿色
  */
 
-import { tileName, tileCode, tilePoints, SUIT } from '../core/tiles.js?v=20261214-24';
+import { tileName, tileCode, tilePoints, SUIT } from '../core/tiles.js?v=20261214-25';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -638,6 +638,10 @@ export class TableView {
     const drawn = s.drawnTile?.[this.mySeat];
     const drawnTile = Array.isArray(drawn) ? drawn[drawn.length - 1] : drawn;
 
+    // 未摸牌不能打牌：手牌置灰、不可点
+    // 用 hasDrawn 而非 drawnTile —— 出牌后 drawnTile 会被清空，但那是「本回合已打出」
+    const canDiscard = !!s.hasDrawn?.[this.mySeat];
+
     for (const t of sorted) {
       const el = renderTile(t, { points: !ting });
       // 欢乐麻将：自己的手牌牌面朝上（仅报听后倒扣）
@@ -645,14 +649,24 @@ export class TableView {
       if (!ting && drawnTile != null && t === drawnTile) {
         el.classList.add('tile--drawn');
       }
-      el.addEventListener('click', () => this.handlers.onAction?.('discard', { tile: t }));
+      if (canDiscard) {
+        el.addEventListener('click', () => this.handlers.onAction?.('discard', { tile: t }));
+      } else {
+        el.classList.add('tile--locked');
+        el.title = '必须先摸牌才能打牌';
+      }
       this.el.myHand.appendChild(el);
     }
+
+    this.el.myHand.classList.toggle('hand--locked', !canDiscard);
 
     if (ting) {
       const waits = s.tingWaits?.[this.mySeat] || [];
       this.el.myHand.classList.add('hand--ting');
       this.el.myHand.title = `已报听，听口：${waits.map(tileName).join('、')}`;
+    } else if (!canDiscard) {
+      this.el.myHand.classList.remove('hand--ting');
+      this.el.myHand.title = '必须先摸牌才能打牌';
     } else {
       this.el.myHand.classList.remove('hand--ting');
     }

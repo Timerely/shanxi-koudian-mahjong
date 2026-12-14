@@ -329,8 +329,8 @@ console.log('=== 10. 完整对局模拟 ===');
       if (!handled) { ok(false, 'CLAIM 阶段无人可响应 → 死锁'); break; }
       continue;
     }
-    // 轮到某人行动
-    if (g.state.drawnTile[seat] != null || g.state.action === 'discard') {
+    // 轮到某人行动：必须先摸牌才能出牌
+    if (g.state.hasDrawn[seat]) {
       const d = bot.decide({
         hand: g.state.hands[seat],
         drawnTile: g.state.drawnTile[seat],
