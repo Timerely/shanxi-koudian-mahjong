@@ -417,13 +417,12 @@ input:focus, select:focus { border-color: var(--gold); }
 }
 .compass__last .tile { width: 26px; height: 36px; border-radius: 3px; }
 .compass__last .tile__foot { bottom: -3px; height: 3px; }
-.compass__last .tile__bar { height: 2.5px; }
+.compass__last .tile__bar { height: 1.5px; }
+.compass__last .tile__face { top: 16%; left: 11%; right: 11%; bottom: 6%; }
 .compass__last .tile__num { font-size: 13px; }
 .compass__last .tile__suit { font-size: 9px; }
-.compass__last .tile__honor { font-size: 17px; }
-.compass__last .tile__honor--bai { -webkit-text-stroke-width: 1.1px; }
-.compass__last .tile__dot { width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; }
-.compass__last .tile__bamboo { width: 4px; height: 13px; margin: -6.5px 0 0 -2px; }
+.compass__last .tile__honor { font-size: 18px; }
+.compass__last .tile__honor--bai { -webkit-text-stroke-width: 1.2px; }
 
 /* 腾讯欢乐麻将水印 */
 .watermark {
@@ -458,24 +457,33 @@ input:focus, select:focus { border-color: var(--gold); }
 /* 单块牌：正面 + 顶面 + 侧面，三个面做出立体感 */
 .wall__tile {
   position: relative;
-  background: linear-gradient(165deg, var(--tile-back-lit) 0%, var(--tile-back) 55%, var(--tile-back-dim) 100%);
-  border-radius: 2px;
+  /* 参考图：顶面为绿、侧面为灰白 */
+  background: linear-gradient(165deg, var(--tile-back-lit) 0%, var(--tile-back) 45%, var(--tile-back-dim) 100%);
+  border-radius: 2px 2px 0 0;
   box-shadow:
     /* 右侧暗面 */
-    inset -3px 0 0 rgba(0,0,0,.16),
-    /* 底部厚度（白脚） */
-    0 4px 0 var(--tile-foot-dim),
+    inset -3px 0 0 rgba(0,0,0,.18),
+    /* 底部厚度（灰白面） */
+    0 4px 0 #b9b5ac,
     /* 投影 */
     0 7px 11px rgba(0,0,0,.5),
     inset 0 1px 0 rgba(255,255,255,.32);
 }
 .wall__tile::before {
-  /* 顶面高光 */
+  /* 顶面高光（绿面上的亮边） */
   content: '';
   position: absolute; left: 0; right: 0; top: 0;
-  height: 38%;
-  background: linear-gradient(180deg, rgba(255,255,255,.26), rgba(255,255,255,0));
+  height: 34%;
+  background: linear-gradient(180deg, rgba(255,255,255,.3), rgba(255,255,255,0));
   border-radius: 2px 2px 0 0;
+}
+.wall__tile::after {
+  /* 底部的灰白侧面 */
+  content: '';
+  position: absolute; left: 0; right: 0; bottom: -4px;
+  height: 4px;
+  background: linear-gradient(180deg, #cbc7be 0%, #a8a49b 100%);
+  border-radius: 0 0 1px 1px;
 }
 
 /* 上家牌墙（横排） */
@@ -759,7 +767,13 @@ input:focus, select:focus { border-color: var(--gold); }
 }
 
 /* ============================================================
-   麻将牌
+   麻将牌（严格按参考图重做）
+   结构自上而下：
+     ① 绿色圆角顶帽（牌背绿边从正面顶部露出）
+     ② 顶部横向凹槽（阴影带）
+     ③ 暖白牌面 #d8d5d0（微渐变）
+     ④ 牌面左右绿色侧边
+     ⑤ 底部米色厚度
    ============================================================ */
 
 .tile {
@@ -767,18 +781,26 @@ input:focus, select:focus { border-color: var(--gold); }
   width: clamp(38px, 4.4vw, 62px);
   height: clamp(54px, 6.4vw, 90px);
   flex-shrink: 0;
-  border-radius: 4px 4px 2px 2px;
+  border-radius: 5px 5px 3px 3px;
+  /* 绿色顶帽 */
   background:
-    linear-gradient(178deg, #fdfcf7 0%, #f8f4ea 42%, #ece5d4 100%);
+    linear-gradient(180deg,
+      var(--tile-back-lit) 0,
+      var(--tile-back) 6.5%,
+      transparent 7%),
+    /* 暖灰牌面（参考图为 #d8d5d0） */
+    linear-gradient(180deg, #d2cfc9 0%, #cac7c1 45%, #bfbcb6 100%);
   box-shadow:
     /* 桌面投影 */
-    0 6px 10px rgba(0,0,0,.5),
-    /* 牌底厚度（米色层） */
-    0 4px 0 #cbc2a8,
-    /* 牌面高光 */
-    inset 0 1px 0 rgba(255,255,255,1),
-    inset 0 -1px 0 rgba(0,0,0,.06),
-    inset 1px 0 0 rgba(255,255,255,.6);
+    0 7px 12px rgba(0,0,0,.45),
+    /* 底部厚度 */
+    0 5px 0 #b8b4ab,
+    /* 顶部凹槽 */
+    inset 0 6px 7px -5px rgba(0,0,0,.45),
+    /* 左右绿色侧边 */
+    inset 3px 0 0 -1px var(--tile-back),
+    inset -3px 0 0 -1px var(--tile-back),
+    inset 0 1px 0 rgba(255,255,255,.45);
   overflow: visible;
   cursor: pointer;
   user-select: none;
@@ -786,91 +808,133 @@ input:focus, select:focus { border-color: var(--gold); }
   display: flex; align-items: center; justify-content: center;
 }
 
-/* 牌底厚度 */
+/* 底部厚度 */
 .tile__foot {
-  position: absolute; left: 0; right: 0; bottom: -4px;
-  height: 4px;
-  background: linear-gradient(180deg, #ddd5bd 0%, #bdb398 100%);
-  border-radius: 0 0 2px 2px;
+  position: absolute; left: 0; right: 0; bottom: -5px;
+  height: 5px;
+  background: linear-gradient(180deg, #cbc7be 0%, #aaa69d 100%);
+  border-radius: 0 0 3px 3px;
   z-index: -1;
 }
 
-/* 顶部花色条 */
+/* 顶部花色条（保留但压扁到绿帽下） */
 .tile__bar {
   position: absolute; top: 0; left: 0; right: 0;
-  height: 3.5px;
+  height: 2px;
   background: var(--tile-ink-red);
-  border-radius: 4px 4px 0 0;
+  border-radius: 5px 5px 0 0;
+  opacity: .85;
 }
 .tile--g1 .tile__bar { background: #2f7d4f; }
 .tile--g2 .tile__bar { background: #2b6cb0; }
 .tile--g3 .tile__bar { background: #8a6d1f; }
 
+/* 牌面内容区（避开绿帽与凹槽） */
 .tile__face {
-  position: absolute; inset: 3.5px 0 0;
+  position: absolute;
+  top: 12%; left: 7%; right: 7%; bottom: 3%;
   display: flex; flex-direction: column;
   align-items: center; justify-content: center;
-  width: 100%;
-  height: calc(100% - 3.5px);
   overflow: hidden;
 }
 
-/* 万 */
+/* ---------- 万 ---------- */
+
 .tile__num {
-  font-size: 26px; font-weight: 700; color: var(--tile-ink-red);
-  line-height: .95;
-  font-family: "KaiTi", "STKaiti", "楷体", serif;
-  margin-bottom: 1px;
+  font-size: 36px; font-weight: 700; color: #a8201a;
+  line-height: .84;
+  font-family: "KaiTi", "STKaiti", "楷体", "Kaiti SC", serif;
+  margin-bottom: -3px;
 }
 .tile__suit {
-  font-size: 17px; font-weight: 700; color: var(--tile-ink-red);
+  font-size: 28px; font-weight: 700; color: #a8201a;
   line-height: 1;
-  font-family: "KaiTi", "STKaiti", "楷体", serif;
+  font-family: "KaiTi", "STKaiti", "楷体", "Kaiti SC", serif;
 }
 
-/* 筒 */
+/* ---------- 筒：同心环（黑环 + 白环 + 彩环 + 白心） ---------- */
+
 .tile__tong { position: relative; width: 100%; height: 100%; }
+
 .tile__dot {
   position: absolute;
-  width: 17px; height: 17px;
-  margin: -8.5px 0 0 -8.5px;
+  width: 36%; aspect-ratio: 1;
+  margin: -18% 0 0 -18%;
   border-radius: 50%;
   background:
     radial-gradient(circle at 50% 50%,
-      #fff 0 18%,
-      var(--dot-color, #1f5fa8) 19% 46%,
-      #fff 47% 56%,
-      var(--dot-color, #1f5fa8) 57% 100%);
-  box-shadow: 0 0 0 .5px rgba(0,0,0,.25), inset 0 0 2px rgba(0,0,0,.22);
+      #e2dfda 0 9%,
+      var(--ring, #1f7a4d) 10% 24%,
+      #e2dfda 25% 40%,
+      var(--ring, #1f7a4d) 41% 66%,
+      #e2dfda 67% 100%);
+  box-shadow: 0 1px 2px rgba(0,0,0,.28);
 }
-.tile--g1 .tile__dot { --dot-color: #1f5fa8; }
-.tile__dot:nth-child(2) { --dot-color: #1f7a4d; }
 
-/* 条 */
+/* 筒子配色（传统）：1绿 2绿+黑 3绿+黑+红 4绿+黑+红 5绿+黑+红 */
+.tile--g1 .tile__dot { --ring: #1f7a4d; }
+
+/* ---------- 条：同心环（同筒，黑/红/绿分行） ---------- */
+
 .tile__tiao { position: relative; width: 100%; height: 100%; }
+
 .tile__bamboo {
   position: absolute;
-  width: 7px; height: 24px;
-  margin: -12px 0 0 -3.5px;
-  border-radius: 3px;
-  background: linear-gradient(180deg,
-    #4fae6b 0 42%, #2c7a48 42% 50%, #4fae6b 50% 58%, #2c7a48 58% 100%);
-  box-shadow: inset 0 0 0 .5px rgba(0,0,0,.28), inset 1.5px 0 0 rgba(255,255,255,.35);
+  width: 34%; aspect-ratio: 1;
+  margin: -17% 0 0 -17%;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 50%,
+      #e2dfda 0 9%,
+      var(--ring, #16130f) 10% 24%,
+      #e2dfda 25% 40%,
+      var(--ring, #16130f) 41% 66%,
+      #e2dfda 67% 100%);
+  box-shadow: 0 1px 2px rgba(0,0,0,.28);
 }
 
-/* 风牌 / 字牌 */
-.tile__honor {
-  font-size: 33px; font-weight: 700; line-height: 1;
-  font-family: "KaiTi", "STKaiti", "楷体", serif;
+/* 一条：花鸟特写 */
+.tile__bird {
+  width: 92%; height: 92%;
+  margin: -46% 0 0 -46%;
+  position: absolute;
+  border-radius: 50%;
+  background:
+    /* 鸟身 */
+    radial-gradient(ellipse 34% 26% at 50% 58%, #1f6b3a 0 100%, transparent 100%),
+    /* 鸟头 */
+    radial-gradient(circle at 44% 34%, #d94f3d 0 100%, transparent 100%),
+    /* 鸟尾羽 */
+    radial-gradient(ellipse 30% 14% at 62% 34%, #2f8f4d 0 100%, transparent 100%),
+    /* 花瓣 */
+    radial-gradient(circle at 24% 66%, #e8a33d 0 100%, transparent 100%),
+    /* 底 */
+    radial-gradient(circle at 50% 50%, #dedbd6 0 100%);
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,.18);
 }
-.tile__honor--wind { color: var(--tile-ink); }
-.tile__honor--zhong { color: #1f5fa8; }
+
+/* ---------- 风牌 / 字牌：书法笔触 ---------- */
+
+.tile__honor {
+  font-size: 62px; font-weight: 700; line-height: .9;
+  font-family: "STKaiti", "KaiTi", "楷体", "Kaiti SC", "STXingkai", cursive;
+  color: #0d0b09;
+  text-shadow:
+    0 1px 0 rgba(255,255,255,.4),
+    0.5px 0.5px 0 rgba(0,0,0,.5);
+  letter-spacing: 0;
+}
+.tile__honor--wind { color: #16130f; }
+.tile__honor--zhong { color: #b3271e; }
 .tile__honor--fa { color: #1f7a4d; }
-.tile__honor--bai { color: transparent; -webkit-text-stroke: 1.6px var(--tile-ink-red); }
+.tile__honor--bai {
+  color: transparent;
+  -webkit-text-stroke: 2.4px #b3271e;
+}
 
 .tile__pts {
-  position: absolute; top: 5px; right: 3px;
-  font-size: 9px; color: #9a8f6e; font-weight: 700;
+  position: absolute; top: 14%; right: 4px;
+  font-size: 9px; color: #8d8a85; font-weight: 700;
   background: rgba(0,0,0,.06);
   border-radius: 6px; padding: 0 3px;
   z-index: 2;
@@ -925,14 +989,13 @@ input:focus, select:focus { border-color: var(--gold); }
 
 /* 弃牌区小牌 */
 .tile--small { width: 25px; height: 35px; border-radius: 3px; }
-.tile--small .tile__bar { height: 2.5px; }
-.tile--small .tile__foot { height: 2px; }
-.tile--small .tile__num { font-size: 13px; margin-bottom: 0; }
-.tile--small .tile__suit { font-size: 8px; }
-.tile--small .tile__honor { font-size: 17px; }
-.tile--small .tile__honor--bai { -webkit-text-stroke-width: 1.1px; }
-.tile--small .tile__dot { width: 8px; height: 8px; margin: -4px 0 0 -4px; }
-.tile--small .tile__bamboo { width: 3.5px; height: 11px; margin: -5.5px 0 0 -1.75px; }
+.tile--small .tile__bar { height: 1.5px; }
+.tile--small .tile__foot { bottom: -3px; height: 3px; }
+.tile--small .tile__face { top: 16%; left: 11%; right: 11%; bottom: 6%; }
+.tile--small .tile__num { font-size: 13px; }
+.tile--small .tile__suit { font-size: 9px; }
+.tile--small .tile__honor { font-size: 18px; }
+.tile--small .tile__honor--bai { -webkit-text-stroke-width: 1.2px; }
 .tile--small .tile__pts { display: none; }
 
 .tile--last { box-shadow: 0 0 0 2px var(--gold-bright), 0 3px 7px rgba(0,0,0,.5); }

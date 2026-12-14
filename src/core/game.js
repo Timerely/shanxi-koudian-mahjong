@@ -5,9 +5,9 @@
  * 客户端只发「意图」，host 校验后推进状态。
  */
 
-import { buildWall, shuffle, tilePoints, SUIT } from './tiles.js?v=20261214-15';
-import { countTiles, detectWinType, waitingTiles, canDeclareTing } from './win.js?v=20261214-15';
-import { settleRound, kongScore, computeWinScore, isPointAllowed, DEFAULT_OPTIONS } from './score.js?v=20261214-15';
+import { buildWall, shuffle, tilePoints, SUIT } from './tiles.js?v=20261214-19';
+import { countTiles, detectWinType, waitingTiles, canDeclareTing } from './win.js?v=20261214-19';
+import { settleRound, kongScore, computeWinScore, isPointAllowed, DEFAULT_OPTIONS } from './score.js?v=20261214-19';
 
 export const PHASE = {
   WAITING: 'waiting',   // 等人

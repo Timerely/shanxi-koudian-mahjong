@@ -16,7 +16,7 @@
  *   - 牌背为竹绿色
  */
 
-import { tileName, tileCode, tilePoints, SUIT } from '../core/tiles.js?v=20261214-15';
+import { tileName, tileCode, tilePoints, SUIT } from '../core/tiles.js?v=20261214-19';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -24,30 +24,43 @@ const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 /** 各座位的方位标签（相对庄家） */
 const DIRS = { 0: '下家', 1: '右家', 2: '对家', 3: '左家' };
 
-/** 筒子的圆点排布（1-9 筒的传统图案） */
+/**
+ * 筒子的圆点排布（1-9 筒的传统图案）
+ * 每项：[x%, y%, 颜色]  颜色：g=绿 b=黑(深褐) r=红
+ */
 const TONG_DOTS = {
-  1: [[50, 50]],
-  2: [[50, 22], [50, 78]],
-  3: [[28, 25], [50, 50], [72, 75]],
-  4: [[32, 30], [68, 30], [32, 70], [68, 70]],
-  5: [[30, 28], [70, 28], [50, 50], [30, 72], [70, 72]],
-  6: [[32, 25], [68, 25], [32, 50], [68, 50], [32, 75], [68, 75]],
-  7: [[28, 20], [50, 38], [72, 20], [32, 58], [68, 58], [40, 80], [60, 80]],
-  8: [[32, 18], [68, 18], [32, 40], [68, 40], [32, 62], [68, 62], [40, 84], [60, 84]],
-  9: [[30, 20], [70, 20], [30, 50], [70, 50], [30, 80], [70, 80], [50, 35], [50, 65], [50, 50]],
+  1: [[50, 50, 'g']],
+  2: [[50, 24, 'g'], [50, 76, 'b']],
+  3: [[28, 26, 'g'], [50, 50, 'b'], [72, 74, 'r']],
+  4: [[33, 30, 'g'], [67, 30, 'b'], [33, 70, 'b'], [67, 70, 'g']],
+  5: [[30, 28, 'g'], [70, 28, 'b'], [50, 50, 'r'], [30, 72, 'b'], [70, 72, 'g']],
+  6: [[32, 26, 'g'], [68, 26, 'b'], [32, 50, 'b'], [68, 50, 'g'], [32, 74, 'b'], [68, 74, 'g']],
+  7: [[28, 22, 'g'], [50, 40, 'b'], [72, 22, 'b'], [32, 60, 'b'], [68, 60, 'b'], [40, 82, 'g'], [60, 82, 'g']],
+  8: [[32, 20, 'b'], [68, 20, 'b'], [32, 42, 'g'], [68, 42, 'g'], [32, 64, 'g'], [68, 64, 'g'], [40, 85, 'b'], [60, 85, 'b']],
+  9: [[30, 22, 'g'], [70, 22, 'b'], [30, 50, 'b'], [70, 50, 'g'], [30, 78, 'b'], [70, 78, 'g'], [50, 36, 'r'], [50, 64, 'r'], [50, 50, 'g']],
 };
 
-/** 条子的竹节排布（1-9 条） */
+/**
+ * 条子的竹节排布（1-9 条）
+ * 每项：[x%, y%, 颜色]  b=黑 r=红 g=绿
+ */
 const TIAO_LAYOUT = {
-  1: [[50, 50]],
-  2: [[50, 28], [50, 72]],
-  3: [[26, 24], [50, 50], [74, 76]],
-  4: [[30, 28], [70, 28], [30, 72], [70, 72]],
-  5: [[50, 22], [28, 50], [72, 50], [30, 78], [70, 78]],
-  6: [[30, 26], [70, 26], [30, 50], [70, 50], [30, 74], [70, 74]],
-  7: [[50, 16], [26, 38], [74, 38], [26, 62], [74, 62], [50, 60], [50, 86]],
-  8: [[28, 22], [72, 22], [28, 44], [72, 44], [28, 66], [72, 66], [50, 55], [50, 85]],
-  9: [[28, 20], [72, 20], [28, 44], [72, 44], [28, 68], [72, 68], [28, 90], [72, 90], [50, 44]],
+  1: [[50, 50, 'bird']],
+  2: [[50, 30, 'g'], [50, 70, 'g']],
+  3: [[28, 26, 'g'], [50, 50, 'r'], [72, 74, 'g']],
+  4: [[32, 30, 'g'], [68, 30, 'g'], [32, 70, 'g'], [68, 70, 'g']],
+  5: [[50, 24, 'g'], [28, 50, 'b'], [72, 50, 'b'], [30, 78, 'r'], [70, 78, 'r']],
+  6: [[32, 28, 'g'], [68, 28, 'g'], [32, 50, 'r'], [68, 50, 'r'], [32, 74, 'b'], [68, 74, 'b']],
+  7: [[50, 20, 'r'], [28, 42, 'g'], [72, 42, 'g'], [28, 66, 'g'], [72, 66, 'g'], [50, 62, 'b'], [50, 88, 'b']],
+  8: [[30, 24, 'b'], [70, 24, 'b'], [30, 48, 'g'], [70, 48, 'g'], [30, 72, 'g'], [70, 72, 'g'], [50, 60, 'r'], [50, 86, 'r']],
+  9: [[30, 22, 'g'], [70, 22, 'g'], [30, 48, 'g'], [70, 48, 'g'], [30, 74, 'g'], [70, 74, 'g'], [50, 35, 'r'], [50, 61, 'r'], [50, 48, 'g']],
+};
+
+/** 环色：g=绿 b=黑(深褐) r=红 */
+const RING_COLOR = {
+  g: '#1f7a4d',
+  b: '#16130f',
+  r: '#b3271e',
 };
 
 /**
@@ -111,29 +124,39 @@ export function renderTile(t, opts = {}) {
     honor.textContent = tileName(t);
     face.appendChild(honor);
   } else if (g === 1) {
-    // 筒：同心圆点
+    // 筒：同心环（黑环 + 白环 + 彩环 + 白心）
     const dots = document.createElement('div');
     dots.className = 'tile__tong';
     const layout = TONG_DOTS[rank + 1] || [];
-    for (const [x, y] of layout) {
+    for (const [x, y, c] of layout) {
       const d = document.createElement('span');
       d.className = 'tile__dot';
       d.style.left = `${x}%`;
       d.style.top = `${y}%`;
+      d.style.setProperty('--ring', RING_COLOR[c] || RING_COLOR.g);
       dots.appendChild(d);
     }
     face.appendChild(dots);
   } else if (g === 2) {
-    // 条：竹节
+    // 条：同心环（1 条为花鸟特写）
     const bamboo = document.createElement('div');
     bamboo.className = 'tile__tiao';
     const count = rank + 1;
     const layout = TIAO_LAYOUT[count] || [];
-    for (const [x, y] of layout) {
+    for (const [x, y, c] of layout) {
+      if (c === 'bird') {
+        const bird = document.createElement('span');
+        bird.className = 'tile__bird';
+        bird.style.left = `${x}%`;
+        bird.style.top = `${y}%`;
+        bamboo.appendChild(bird);
+        continue;
+      }
       const b = document.createElement('span');
       b.className = 'tile__bamboo';
       b.style.left = `${x}%`;
       b.style.top = `${y}%`;
+      b.style.setProperty('--ring', RING_COLOR[c] || RING_COLOR.b);
       bamboo.appendChild(b);
     }
     face.appendChild(bamboo);
