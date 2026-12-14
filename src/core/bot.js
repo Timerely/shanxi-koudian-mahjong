@@ -12,9 +12,9 @@
  *   4. 优先打孤张/无用牌，其次按"保留搭子"打分打出最差牌
  */
 
-import { countTiles, detectWinType, waitingTiles, canDeclareTing } from '../core/win.js?v=20261214-23';
-import { tilePoints, isNumberTile, tileGroup } from '../core/tiles.js?v=20261214-23';
-import { isPointAllowed } from '../core/score.js?v=20261214-23';
+import { countTiles, detectWinType, waitingTiles, canDeclareTing } from '../core/win.js?v=20261214-24';
+import { tilePoints, isNumberTile, tileGroup } from '../core/tiles.js?v=20261214-24';
+import { isPointAllowed } from '../core/score.js?v=20261214-24';
 
 export class RobotBot {
   /**
