@@ -16,7 +16,7 @@
  *   - 牌背为竹绿色
  */
 
-import { tileName, tileCode, tilePoints, SUIT } from '../core/tiles.js?v=20261214-25';
+import { tileName, tileCode, tilePoints, SUIT } from '../core/tiles.js?v=20261214-28';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -46,14 +46,14 @@ const TONG_DOTS = {
  */
 const TIAO_LAYOUT = {
   1: [[50, 50, 'bird']],
-  2: [[50, 30, 'g'], [50, 70, 'g']],
-  3: [[28, 26, 'g'], [50, 50, 'r'], [72, 74, 'g']],
-  4: [[32, 30, 'g'], [68, 30, 'g'], [32, 70, 'g'], [68, 70, 'g']],
-  5: [[50, 24, 'g'], [28, 50, 'b'], [72, 50, 'b'], [30, 78, 'r'], [70, 78, 'r']],
-  6: [[32, 28, 'g'], [68, 28, 'g'], [32, 50, 'r'], [68, 50, 'r'], [32, 74, 'b'], [68, 74, 'b']],
-  7: [[50, 20, 'r'], [28, 42, 'g'], [72, 42, 'g'], [28, 66, 'g'], [72, 66, 'g'], [50, 62, 'b'], [50, 88, 'b']],
-  8: [[30, 24, 'b'], [70, 24, 'b'], [30, 48, 'g'], [70, 48, 'g'], [30, 72, 'g'], [70, 72, 'g'], [50, 60, 'r'], [50, 86, 'r']],
-  9: [[30, 22, 'g'], [70, 22, 'g'], [30, 48, 'g'], [70, 48, 'g'], [30, 74, 'g'], [70, 74, 'g'], [50, 35, 'r'], [50, 61, 'r'], [50, 48, 'g']],
+  2: [[50, 28, 'g'], [50, 72, 'g']],
+  3: [[30, 24, 'g'], [70, 24, 'g'], [50, 76, 'r']],
+  4: [[32, 26, 'g'], [68, 26, 'g'], [32, 74, 'g'], [68, 74, 'g']],
+  5: [[50, 22, 'g'], [28, 50, 'b'], [72, 50, 'b'], [30, 78, 'r'], [70, 78, 'r']],
+  6: [[32, 22, 'g'], [68, 22, 'g'], [32, 50, 'r'], [68, 50, 'r'], [32, 78, 'b'], [68, 78, 'b']],
+  7: [[50, 16, 'r'], [28, 38, 'g'], [72, 38, 'g'], [28, 62, 'g'], [72, 62, 'g'], [50, 84, 'b']],
+  8: [[32, 16, 'b'], [68, 16, 'b'], [32, 38, 'g'], [68, 38, 'g'], [32, 60, 'g'], [68, 60, 'g'], [32, 82, 'b'], [68, 82, 'b']],
+  9: [[26, 20, 'b'], [50, 20, 'b'], [74, 20, 'b'], [26, 50, 'r'], [50, 50, 'r'], [74, 50, 'r'], [26, 80, 'g'], [50, 80, 'g'], [74, 80, 'g']],
 };
 
 /** 环色：g=绿 b=黑(深褐) r=红 */
@@ -62,6 +62,53 @@ const RING_COLOR = {
   b: '#16130f',
   r: '#b3271e',
 };
+
+/**
+ * 一条（竹节虫 / 蚂蚱）SVG
+ * 参照腾讯欢乐麻将：深绿细笔画写意风格
+ *   - 两根斜伸的触角
+ *   - 红色同心环眼（红环 + 白心）
+ *   - 分节的身体与腿
+ *   - 卷曲的螺旋足
+ */
+const GRASSHOPPER_SVG = `
+<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+  <!-- 触角 -->
+  <path class="bug-stroke" d="M40 22 C36 14, 44 8, 54 6" stroke-width="2.2"/>
+  <path class="bug-stroke" d="M46 20 C46 11, 56 6, 66 5" stroke-width="2.2"/>
+  <!-- 触角端小球 -->
+  <circle cx="54" cy="6" r="2.4" fill="#1f4a1c"/>
+  <circle cx="66" cy="5" r="2.4" fill="#1f4a1c"/>
+
+  <!-- 头 -->
+  <path class="bug-stroke" d="M34 26 C34 18, 48 15, 55 21 C58 24, 57 30, 54 33"/>
+  <!-- 红色同心环眼 -->
+  <circle class="bug-eye" cx="45" cy="24" r="6.2"/>
+  <circle class="bug-eye-core" cx="45" cy="24" r="3.2"/>
+  <circle class="bug-eye" cx="45" cy="24" r="1.5"/>
+
+  <!-- 胸部 / 腹部（分节） -->
+  <path class="bug-stroke" d="M34 30 C28 38, 26 48, 30 56"/>
+  <path class="bug-stroke" d="M40 32 C35 40, 34 48, 37 55"/>
+  <path class="bug-stroke" d="M46 32 C44 40, 44 48, 46 55"/>
+  <path class="bug-stroke" d="M52 31 C53 38, 54 46, 52 54"/>
+  <path class="bug-stroke" d="M30 40 L54 39"/>
+  <path class="bug-stroke" d="M29 47 L53 46"/>
+
+  <!-- 后腿（弯曲折叠） -->
+  <path class="bug-stroke" d="M32 38 C24 44, 20 56, 26 66 C30 71, 36 70, 36 64"/>
+  <path class="bug-stroke" d="M34 62 C30 74, 34 86, 42 90"/>
+  <!-- 螺旋足 -->
+  <path class="bug-stroke" d="M42 90 C48 92, 52 88, 49 83 C46 79, 41 82, 44 86"/>
+
+  <!-- 前腿 -->
+  <path class="bug-stroke" d="M50 34 C58 40, 62 50, 60 60"/>
+  <path class="bug-stroke" d="M60 60 C64 68, 62 76, 56 80"/>
+  <path class="bug-stroke" d="M56 80 C52 84, 54 90, 59 89" stroke-width="2.2"/>
+
+  <!-- 中腿 -->
+  <path class="bug-stroke" d="M44 36 C42 50, 44 62, 48 70" stroke-width="2.2"/>
+</svg>`;
 
 /**
  * 手牌排序：按【万 → 筒 → 条 → 字】分组，组内按点数升序。
@@ -149,6 +196,7 @@ export function renderTile(t, opts = {}) {
         bird.className = 'tile__bird';
         bird.style.left = `${x}%`;
         bird.style.top = `${y}%`;
+        bird.innerHTML = GRASSHOPPER_SVG;
         bamboo.appendChild(bird);
         continue;
       }

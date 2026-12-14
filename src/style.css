@@ -883,7 +883,11 @@ input:focus, select:focus { border-color: var(--gold); }
 /* 筒子配色（传统）：1绿 2绿+黑 3绿+黑+红 4绿+黑+红 5绿+黑+红 */
 .tile--g1 .tile__dot { --ring: #1f7a4d; }
 
-/* ---------- 条：同心环（同筒，黑/红/绿分行） ---------- */
+/* ---------- 条：同心环（比筒多一层，中心为黑实心点） ----------
+   结构（从外到内）：
+     粗彩环 → 白隙 → 细彩环 → 白隙 → 黑色实心点
+   环比筒小，且相邻环紧贴相连（边缘重叠）
+   ------------------------------------------------ */
 
 .tile__tiao { position: relative; width: 100%; height: 100%; }
 
@@ -894,33 +898,44 @@ input:focus, select:focus { border-color: var(--gold); }
   border-radius: 50%;
   background:
     radial-gradient(circle at 50% 50%,
-      #e2dfda 0 9%,
-      var(--ring, #16130f) 10% 24%,
-      #e2dfda 25% 40%,
-      var(--ring, #16130f) 41% 66%,
-      #e2dfda 67% 100%);
-  box-shadow: 0 1px 2px rgba(0,0,0,.28);
+      #16130f 0 9%,
+      #e2dfda 10% 22%,
+      var(--ring, #16130f) 23% 42%,
+      #e2dfda 43% 54%,
+      var(--ring, #16130f) 55% 76%,
+      #e2dfda 77% 100%);
+  box-shadow: 0 1px 2px rgba(0,0,0,.3);
 }
 
-/* 一条：花鸟特写 */
+/* 一条：竹节虫（蚂蚱）特写
+   参考图特征：深绿细笔画写意风格
+   - 两根斜伸触角
+   - 红色同心环眼（红环 + 白心）
+   - 身体分节，两侧卷曲的螺旋足
+   用 SVG 画，线条为主而非色块
+------------------------------------------------ */
 .tile__bird {
-  width: 92%; height: 92%;
-  margin: -46% 0 0 -46%;
+  width: 112%; height: 112%;
+  margin: -56% 0 0 -56%;
   position: absolute;
-  border-radius: 50%;
-  background:
-    /* 鸟身 */
-    radial-gradient(ellipse 34% 26% at 50% 58%, #1f6b3a 0 100%, transparent 100%),
-    /* 鸟头 */
-    radial-gradient(circle at 44% 34%, #d94f3d 0 100%, transparent 100%),
-    /* 鸟尾羽 */
-    radial-gradient(ellipse 30% 14% at 62% 34%, #2f8f4d 0 100%, transparent 100%),
-    /* 花瓣 */
-    radial-gradient(circle at 24% 66%, #e8a33d 0 100%, transparent 100%),
-    /* 底 */
-    radial-gradient(circle at 50% 50%, #dedbd6 0 100%);
-  box-shadow: inset 0 0 0 1px rgba(0,0,0,.18);
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
+.tile__bird svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.bug-stroke {
+  fill: none;
+  stroke: #1f4a1c;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.bug-eye { fill: #b3271e; }
+.bug-eye-core { fill: #e2dfda; }
 
 /* ---------- 风牌 / 字牌：书法笔触 ---------- */
 

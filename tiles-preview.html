@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>麻将牌面预览 · 对照参考图</title>
-<link rel="stylesheet" href="./src/style.css?v=20261214-25">
+<link rel="stylesheet" href="./src/style.css?v=20261214-28">
 <style>
   body {
     background: #14706a;
@@ -35,13 +35,13 @@
 <body>
 <h2>万 WAN</h2><div class="row" id="wan"></div>
 <h2>筒 TONG（同心环：黑环+白环+彩环+白心）</h2><div class="row" id="tong"></div>
-<h2>条 TIAO（1 条为花鸟）</h2><div class="row" id="tiao"></div>
+<h2>条 TIAO（同心环五层 + 1 条为竹节虫）</h2><div class="row" id="tiao"></div>
 <h2>字 HONOR</h2><div class="row" id="honor"></div>
 <h2>牌背</h2><div class="row" id="back"></div>
 
 <script type="module">
-import { renderTile } from './src/ui/table.js?v=20261214-25';
-import { tileName } from './src/core/tiles.js?v=20261214-25';
+import { renderTile } from './src/ui/table.js?v=20261214-28';
+import { tileName } from './src/core/tiles.js?v=20261214-28';
 
 const NUM = ['一','二','三','四','五','六','七','八','九'];
 // 万 0-8, 筒 9-17, 条 18-26, 字 27-33
