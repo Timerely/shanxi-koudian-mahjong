@@ -44,7 +44,7 @@ console.log('\n=== 1. 基本开局 ===');
   eq(g.state.turn, 0, '庄家先行动');
   eq(g.state.dealer, 0, '庄家 = 0');
   eq(g.state.phase, PHASE.PLAYING, '开局进入 PLAYING');
-  eq(g.state.wall.length - g.state.wallIndex, 136 - 52 - 1, '牌墙剩余 = 136 - 52 - 1');
+  eq(g.state.wall.length - g.state.wallIndex, 144 - 52 - 1, '牌墙剩余 = 144 - 52 - 1（含 8 张花牌）');
 }
 
 // ============ 2. 回合流转 ============
@@ -70,6 +70,10 @@ console.log('=== 2. 回合流转 ===');
   eq(g.state.hands[1].length, 14, 'seat1 摸牌后 14 张');
   const t1 = g.state.hands[1][0];
   g.discard(1, t1);
+  // 若有人可碰/胡，先让响应方过牌，回合才会推进到 seat2
+  if (g.state.pendingClaims.length) {
+    for (const seat of [...g.state.pendingClaims]) g.respond(seat, 'pass');
+  }
   eq(g.state.turn, 2, '轮到 seat2');
 
   // 非当前玩家不能行动

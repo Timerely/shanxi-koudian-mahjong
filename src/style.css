@@ -777,12 +777,11 @@ input:focus, select:focus { border-color: var(--gold); }
 
 /* ============================================================
    麻将牌（严格按参考图重做）
-   结构自上而下：
-     ① 绿色圆角顶帽（牌背绿边从正面顶部露出）
-     ② 顶部横向凹槽（阴影带）
-     ③ 暖白牌面 #d8d5d0（微渐变）
-     ④ 牌面左右绿色侧边
-     ⑤ 底部米色厚度
+   结构（参照真实麻将牌谱图）：
+     ① 白底牌面
+     ② 深青描边（#1f4a4a），圆角矩形
+     ③ 牌面内容居中
+     ④ 底部厚度（浅灰）
    ============================================================ */
 
 .tile {
@@ -790,26 +789,16 @@ input:focus, select:focus { border-color: var(--gold); }
   width: clamp(38px, 4.4vw, 62px);
   height: clamp(54px, 6.4vw, 90px);
   flex-shrink: 0;
-  border-radius: 5px 5px 3px 3px;
-  /* 绿色顶帽 */
-  background:
-    linear-gradient(180deg,
-      var(--tile-back-lit) 0,
-      var(--tile-back) 6.5%,
-      transparent 7%),
-    /* 暖灰牌面（参考图为 #d8d5d0） */
-    linear-gradient(180deg, #d2cfc9 0%, #cac7c1 45%, #bfbcb6 100%);
+  border-radius: 7px;
+  /* 白底牌面 */
+  background: linear-gradient(180deg, #ffffff 0%, #f7fbfb 60%, #eef6f6 100%);
+  border: 2px solid var(--tile-line, #1f4a4a);
   box-shadow:
     /* 桌面投影 */
-    0 7px 12px rgba(0,0,0,.45),
+    0 6px 11px rgba(0,0,0,.42),
     /* 底部厚度 */
-    0 5px 0 #b8b4ab,
-    /* 顶部凹槽 */
-    inset 0 6px 7px -5px rgba(0,0,0,.45),
-    /* 左右绿色侧边 */
-    inset 3px 0 0 -1px var(--tile-back),
-    inset -3px 0 0 -1px var(--tile-back),
-    inset 0 1px 0 rgba(255,255,255,.45);
+    0 4px 0 #c3d4d4,
+    inset 0 1px 0 rgba(255,255,255,.9);
   overflow: visible;
   cursor: pointer;
   user-select: none;
@@ -819,44 +808,35 @@ input:focus, select:focus { border-color: var(--gold); }
 
 /* 底部厚度 */
 .tile__foot {
-  position: absolute; left: 0; right: 0; bottom: -5px;
-  height: 5px;
-  background: linear-gradient(180deg, #cbc7be 0%, #aaa69d 100%);
-  border-radius: 0 0 3px 3px;
+  position: absolute; left: 2px; right: 2px; bottom: -4px;
+  height: 4px;
+  background: linear-gradient(180deg, #d5e3e3 0%, #b6c8c8 100%);
+  border-radius: 0 0 5px 5px;
   z-index: -1;
 }
 
-/* 顶部花色条（保留但压扁到绿帽下） */
-.tile__bar {
-  position: absolute; top: 0; left: 0; right: 0;
-  height: 2px;
-  background: var(--tile-ink-red);
-  border-radius: 5px 5px 0 0;
-  opacity: .85;
-}
-.tile--g1 .tile__bar { background: #2f7d4f; }
-.tile--g2 .tile__bar { background: #2b6cb0; }
-.tile--g3 .tile__bar { background: #8a6d1f; }
+/* 顶部花色条（新图为白底无条，隐藏但保留结构） */
+.tile__bar { display: none; }
 
-/* 牌面内容区（避开绿帽与凹槽） */
+/* 牌面内容区 */
 .tile__face {
   position: absolute;
-  top: 12%; left: 7%; right: 7%; bottom: 3%;
+  top: 7%; left: 8%; right: 8%; bottom: 5%;
   display: flex; flex-direction: column;
   align-items: center; justify-content: center;
   overflow: hidden;
 }
 
-/* ---------- 万 ---------- */
+/* ---------- 万：数字深蓝 + 萬字红 ---------- */
 
 .tile__num {
-  font-size: 36px; font-weight: 700; color: #a8201a;
+  font-size: 38px; font-weight: 700; color: #1b2a63;
   line-height: .84;
   font-family: "KaiTi", "STKaiti", "楷体", "Kaiti SC", serif;
   margin-bottom: -3px;
 }
 .tile__suit {
-  font-size: 28px; font-weight: 700; color: #a8201a;
+  font-size: 30px; font-weight: 700; color: #a8201a;
   line-height: 1;
   font-family: "KaiTi", "STKaiti", "楷体", "Kaiti SC", serif;
 }
@@ -865,6 +845,15 @@ input:focus, select:focus { border-color: var(--gold); }
 
 .tile__tong { position: relative; width: 100%; height: 100%; }
 
+/* 一筒：花边圆盘（SVG） */
+.tile__disc {
+  position: absolute;
+  left: 50%; top: 50%;
+  width: 88%; height: 88%;
+  transform: translate(-50%, -50%);
+}
+.tile__disc svg { width: 100%; height: 100%; display: block; }
+
 .tile__dot {
   position: absolute;
   width: 30%; aspect-ratio: 1;
@@ -872,39 +861,59 @@ input:focus, select:focus { border-color: var(--gold); }
   border-radius: 50%;
   background:
     radial-gradient(circle at 50% 50%,
-      #e2dfda 0 9%,
+      #ffffff 0 9%,
       var(--ring, #1f7a4d) 10% 24%,
-      #e2dfda 25% 40%,
+      #ffffff 25% 40%,
       var(--ring, #1f7a4d) 41% 66%,
-      #e2dfda 67% 100%);
+      #ffffff 67% 100%);
   box-shadow: 0 1px 2px rgba(0,0,0,.28);
 }
 
 /* 筒子配色（传统）：1绿 2绿+黑 3绿+黑+红 4绿+黑+红 5绿+黑+红 */
 .tile--g1 .tile__dot { --ring: #1f7a4d; }
 
-/* ---------- 条：同心环（比筒多一层，中心为黑实心点） ----------
-   结构（从外到内）：
-     粗彩环 → 白隙 → 细彩环 → 白隙 → 黑色实心点
-   环比筒小，且相邻环紧贴相连（边缘重叠）
+/* ---------- 条：带节的竹棍（胶囊形，竖排） ----------
+   参照真实麻将牌谱图：
+     - 每根竹棍是竖直细长胶囊形，两端圆头
+     - 中部两侧鼓出「节」
+     - 白色填充 + 彩色描边（绿/红/黑）
    ------------------------------------------------ */
 
 .tile__tiao { position: relative; width: 100%; height: 100%; }
 
+/* 竹棍主体：竖直胶囊 */
 .tile__bamboo {
   position: absolute;
-  width: 42%; aspect-ratio: 1;
-  margin: -21% 0 0 -21%;
-  border-radius: 50%;
-  background:
-    radial-gradient(circle at 50% 50%,
-      #16130f 0 9%,
-      #e2dfda 10% 22%,
-      var(--ring, #16130f) 23% 42%,
-      #e2dfda 43% 54%,
-      var(--ring, #16130f) 55% 76%,
-      #e2dfda 77% 100%);
-  box-shadow: 0 1px 2px rgba(0,0,0,.3);
+  width: 16%;
+  height: 36%;
+  border-radius: 999px;
+  background: #fff;
+  border: 2px solid var(--ring, #1f7a4d);
+  box-sizing: border-box;
+}
+/* 中部两侧鼓出的节：白色凸块 + 上下描边 */
+.tile__bamboo::before {
+  content: '';
+  position: absolute;
+  left: -42%; right: -42%;
+  top: 50%;
+  height: 30%;
+  transform: translateY(-50%);
+  border-radius: 999px;
+  background: #fff;
+  border-top: 2px solid var(--ring, #1f7a4d);
+  border-bottom: 2px solid var(--ring, #1f7a4d);
+}
+/* 节与竹身之间的分隔线（左右各一道） */
+.tile__bamboo::after {
+  content: '';
+  position: absolute;
+  left: -42%; right: -42%;
+  top: 50%;
+  height: 2px;
+  transform: translateY(-50%);
+  background: var(--ring, #1f7a4d);
+  opacity: 0;
 }
 
 /* 一条：竹节虫（蚂蚱）特写
@@ -927,28 +936,39 @@ input:focus, select:focus { border-color: var(--gold); }
   height: 100%;
   overflow: visible;
 }
-.bug-stroke {
-  fill: none;
-  stroke: #1f4a1c;
-  stroke-width: 2.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.bug-eye { fill: #b3271e; }
-.bug-eye-core { fill: #e2dfda; }
+/* （旧蚂蚱样式已改为长尾鸟 SVG，颜色内联在 SVG 里） */
 
-/* ---------- 风牌 / 字牌：书法笔触 ---------- */
+/* ---------- 花牌：图案 + 序号 ---------- */
+
+.tile__flower {
+  position: absolute;
+  left: 50%; top: 52%;
+  width: 88%; height: 88%;
+  transform: translate(-50%, -50%);
+}
+.tile__flower svg { width: 100%; height: 100%; display: block; }
+.tile__flower-idx {
+  position: absolute;
+  top: 2%; right: 6%;
+  font-size: 13px;
+  font-weight: 700;
+  color: #1b2a63;
+  font-family: "KaiTi", "STKaiti", "楷体", serif;
+  z-index: 2;
+}
+
+/* ---------- 风牌 / 字牌：新图为深蓝，中红、发绿 ---------- */
 
 .tile__honor {
-  font-size: 62px; font-weight: 700; line-height: .9;
+  font-size: 58px; font-weight: 700; line-height: .92;
   font-family: "STKaiti", "KaiTi", "楷体", "Kaiti SC", "STXingkai", cursive;
-  color: #0d0b09;
+  color: #1b2a63;
   text-shadow:
-    0 1px 0 rgba(255,255,255,.4),
-    0.5px 0.5px 0 rgba(0,0,0,.5);
+    0 1px 0 rgba(255,255,255,.5),
+    0.5px 0.5px 0 rgba(0,0,0,.35);
   letter-spacing: 0;
 }
-.tile__honor--wind { color: #16130f; }
+.tile__honor--wind { color: #1b2a63; }
 .tile__honor--zhong { color: #b3271e; }
 .tile__honor--fa { color: #1f7a4d; }
 .tile__honor--bai {

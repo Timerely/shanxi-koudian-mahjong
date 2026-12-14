@@ -16,7 +16,7 @@
  *   - 牌背为竹绿色
  */
 
-import { tileName, tileCode, tilePoints, SUIT } from '../core/tiles.js?v=20261214-29';
+import { tileName, tileCode, tilePoints, SUIT } from '../core/tiles.js?v=20261214-35';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -44,24 +44,64 @@ const TONG_DOTS = {
  * 条子的竹节排布（1-9 条）
  * 每项：[x%, y%, 颜色]  b=黑 r=红 g=绿
  */
+/**
+ * 条子的竹棍排布（1-9 条）
+ * 参照真实麻将牌谱图：竹棍竖直排列
+ *   - 二条：2 根，上下竖排
+ *   - 三条：3 根，绿红绿（中间红棍居中偏下，连成 W 形）
+ *   - 四条：4 根，2 列 × 2 行
+ *   - 五条以上：多列多行网格
+ * 每项：[x%, y%, 颜色]
+ */
 const TIAO_LAYOUT = {
   1: [[50, 50, 'bird']],
-  2: [[28, 28, 'g'], [72, 28, 'b'], [28, 72, 'b'], [72, 72, 'g']],
-  3: [[28, 24, 'g'], [72, 24, 'b'], [50, 76, 'r']],
-  4: [[30, 26, 'g'], [70, 26, 'g'], [30, 74, 'r'], [70, 74, 'r']],
-  5: [[50, 20, 'g'], [26, 50, 'b'], [74, 50, 'b'], [30, 80, 'r'], [70, 80, 'r']],
-  6: [[28, 22, 'g'], [72, 22, 'g'], [28, 50, 'r'], [72, 50, 'r'], [28, 78, 'b'], [72, 78, 'b']],
-  7: [[50, 14, 'r'], [26, 40, 'g'], [74, 40, 'g'], [26, 64, 'g'], [74, 64, 'g'], [50, 86, 'b']],
-  8: [[28, 14, 'b'], [72, 14, 'b'], [28, 38, 'g'], [72, 38, 'g'], [28, 62, 'g'], [72, 62, 'g'], [28, 86, 'b'], [72, 86, 'b']],
-  9: [[22, 18, 'b'], [50, 18, 'b'], [78, 18, 'b'], [22, 50, 'r'], [50, 50, 'r'], [78, 50, 'r'], [22, 82, 'g'], [50, 82, 'g'], [78, 82, 'g']],
+  2: [[50, 26, 'g'], [50, 74, 'g']],
+  3: [[28, 24, 'g'], [72, 24, 'g'], [50, 78, 'r']],
+  4: [[30, 24, 'g'], [70, 24, 'g'], [30, 74, 'g'], [70, 74, 'g']],
+  5: [[50, 20, 'g'], [26, 52, 'b'], [74, 52, 'b'], [30, 82, 'r'], [70, 82, 'r']],
+  6: [[30, 22, 'g'], [70, 22, 'g'], [30, 50, 'r'], [70, 50, 'r'], [30, 78, 'b'], [70, 78, 'b']],
+  7: [[50, 16, 'r'], [26, 42, 'g'], [74, 42, 'g'], [26, 66, 'g'], [74, 66, 'g'], [50, 86, 'b']],
+  8: [[30, 16, 'b'], [70, 16, 'b'], [30, 38, 'g'], [70, 38, 'g'], [30, 60, 'g'], [70, 60, 'g'], [30, 82, 'b'], [70, 82, 'b']],
+  9: [[24, 18, 'b'], [50, 18, 'b'], [76, 18, 'b'], [24, 50, 'r'], [50, 50, 'r'], [76, 50, 'r'], [24, 82, 'g'], [50, 82, 'g'], [76, 82, 'g']],
 };
 
 /** 环色：g=绿 b=黑(深褐) r=红 */
 const RING_COLOR = {
   g: '#1f7a4d',
-  b: '#16130f',
-  r: '#b3271e',
+  b: '#1b2a63',
+  r: '#a8201a',
 };
+
+/**
+ * 一筒：花边圆盘 + 红色十字心（SVG）
+ * 参照真实麻将牌谱图：外圈深青描边，环内一圈淡绿花瓣，
+ * 正中是一个红色圆心（带十字分隔）
+ */
+const DISC_SVG = `
+<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+  <!-- 外圈 -->
+  <circle cx="50" cy="50" r="47" fill="#fff" stroke="#1f4a4a" stroke-width="3"/>
+  <!-- 淡绿花瓣环：12 片 -->
+  <g fill="#cfe6dc" stroke="#3f7d68" stroke-width="1.8">
+    <ellipse cx="50" cy="26" rx="7" ry="11"/>
+    <ellipse cx="50" cy="74" rx="7" ry="11"/>
+    <ellipse cx="26" cy="50" rx="11" ry="7"/>
+    <ellipse cx="74" cy="50" rx="11" ry="7"/>
+    <ellipse cx="33" cy="33" rx="6.5" ry="10" transform="rotate(45 33 33)"/>
+    <ellipse cx="67" cy="33" rx="6.5" ry="10" transform="rotate(-45 67 33)"/>
+    <ellipse cx="33" cy="67" rx="6.5" ry="10" transform="rotate(-45 33 67)"/>
+    <ellipse cx="67" cy="67" rx="6.5" ry="10" transform="rotate(45 67 67)"/>
+    <ellipse cx="41" cy="21" rx="5.5" ry="9" transform="rotate(22 41 21)"/>
+    <ellipse cx="59" cy="21" rx="5.5" ry="9" transform="rotate(-22 59 21)"/>
+    <ellipse cx="41" cy="79" rx="5.5" ry="9" transform="rotate(-22 41 79)"/>
+    <ellipse cx="59" cy="79" rx="5.5" ry="9" transform="rotate(22 59 79)"/>
+  </g>
+  <!-- 内圈描边 -->
+  <circle cx="50" cy="50" r="25" fill="#fff" stroke="#3f7d68" stroke-width="2"/>
+  <!-- 红色心 + 十字 -->
+  <circle cx="50" cy="50" r="21" fill="#b3271e" stroke="#7d1a14" stroke-width="1.6"/>
+  <path d="M50 30 L50 70 M30 50 L70 50" stroke="#f0c9c4" stroke-width="3.2"/>
+</svg>`;
 
 /**
  * 一条（竹节虫 / 蚂蚱）SVG
@@ -71,43 +111,195 @@ const RING_COLOR = {
  *   - 分节的身体与腿
  *   - 卷曲的螺旋足
  */
-const GRASSHOPPER_SVG = `
+/**
+ * 花牌图案（梅 / 兰 / 菊 / 竹 / 春 / 夏 / 秋 / 冬）
+ * 参照真实麻将牌谱图：
+ *   - 梅：红梅五瓣 + 深枝
+ *   - 兰：细长兰叶 + 淡紫小花
+ *   - 菊：层叠黄菊
+ *   - 竹：竹节竿 + 竹叶
+ *   - 春/夏/秋/冬：四季主题图案（简笔）
+ */
+const FLOWER_SVG = [
+  // 梅
+  `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+    <g stroke="#6b3a1f" stroke-width="3" fill="none" stroke-linecap="round">
+      <path d="M8 88 C30 74, 54 62, 86 44"/>
+      <path d="M40 70 C46 56, 58 48, 72 44"/>
+      <path d="M22 80 C24 68, 32 58, 44 54"/>
+    </g>
+    <g fill="#c8322b" stroke="#7d1a14" stroke-width="1.2">
+      <circle cx="74" cy="38" r="7"/><circle cx="88" cy="44" r="7"/>
+      <circle cx="76" cy="52" r="7"/><circle cx="62" cy="34" r="7"/>
+      <circle cx="62" cy="48" r="6"/>
+    </g>
+    <g fill="#f0d060"><circle cx="74" cy="38" r="2.4"/><circle cx="88" cy="44" r="2.4"/><circle cx="76" cy="52" r="2.4"/><circle cx="62" cy="34" r="2.4"/></g>
+  </svg>`,
+  // 兰
+  `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+    <g stroke="#2f7a46" stroke-width="3" fill="none" stroke-linecap="round">
+      <path d="M20 94 C28 68, 34 44, 40 18"/>
+      <path d="M36 92 C46 70, 58 52, 72 38"/>
+      <path d="M28 90 C24 70, 26 52, 34 36"/>
+      <path d="M44 94 C52 76, 62 62, 76 52"/>
+    </g>
+    <g fill="#c9a8dc" stroke="#8b62a8" stroke-width="1.1">
+      <ellipse cx="60" cy="30" rx="7" ry="10" transform="rotate(20 60 30)"/>
+      <ellipse cx="70" cy="36" rx="7" ry="10" transform="rotate(-25 70 36)"/>
+      <ellipse cx="64" cy="40" rx="6" ry="9"/>
+    </g>
+    <circle cx="65" cy="35" r="3" fill="#e8c96a"/>
+  </svg>`,
+  // 菊
+  `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+    <g fill="#f0c33c" stroke="#b08a15" stroke-width="1.3">
+      <ellipse cx="50" cy="26" rx="9" ry="14"/>
+      <ellipse cx="50" cy="74" rx="9" ry="14"/>
+      <ellipse cx="26" cy="50" rx="14" ry="9"/>
+      <ellipse cx="74" cy="50" rx="14" ry="9"/>
+      <ellipse cx="33" cy="33" rx="9" ry="13" transform="rotate(45 33 33)"/>
+      <ellipse cx="67" cy="33" rx="9" ry="13" transform="rotate(-45 67 33)"/>
+      <ellipse cx="33" cy="67" rx="9" ry="13" transform="rotate(-45 33 67)"/>
+      <ellipse cx="67" cy="67" rx="9" ry="13" transform="rotate(45 67 67)"/>
+    </g>
+    <circle cx="50" cy="50" r="13" fill="#e8a33d" stroke="#b07815" stroke-width="1.3"/>
+    <circle cx="50" cy="50" r="6" fill="#c06a1c"/>
+  </svg>`,
+  // 竹
+  `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+    <g stroke="#2f7a46" stroke-width="5" fill="none" stroke-linecap="round">
+      <path d="M30 94 L30 12"/>
+      <path d="M46 94 L46 26"/>
+    </g>
+    <g stroke="#1f5c34" stroke-width="2.4">
+      <path d="M30 30 L30 36"/><path d="M30 52 L30 58"/><path d="M30 74 L30 80"/>
+      <path d="M46 40 L46 46"/><path d="M46 62 L46 68"/>
+    </g>
+    <g fill="#3f9c56">
+      <path d="M30 20 C42 12, 58 12, 70 20 C56 26, 42 26, 30 20 Z"/>
+      <path d="M46 36 C56 30, 68 30, 78 36 C66 41, 55 41, 46 36 Z"/>
+      <path d="M30 56 C22 50, 10 50, 2 56 C14 61, 24 61, 30 56 Z"/>
+    </g>
+  </svg>`,
+  // 春
+  `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+    <g stroke="#2f7a46" stroke-width="3" fill="none" stroke-linecap="round">
+      <path d="M6 90 C28 76, 50 64, 80 48"/><path d="M36 74 C42 60, 54 50, 68 46"/>
+    </g>
+    <g fill="#d94f5c" stroke="#8f2530" stroke-width="1.2">
+      <circle cx="70" cy="40" r="8"/><circle cx="84" cy="46" r="7"/><circle cx="72" cy="54" r="7"/>
+    </g>
+    <g fill="#f0d060"><circle cx="70" cy="40" r="2.6"/><circle cx="84" cy="46" r="2.4"/><circle cx="72" cy="54" r="2.4"/></g>
+    <g fill="#3f9c56"><ellipse cx="30" cy="82" rx="9" ry="4" transform="rotate(-20 30 82)"/></g>
+  </svg>`,
+  // 夏
+  `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+    <g stroke="#2f7a46" stroke-width="3" fill="none" stroke-linecap="round">
+      <path d="M50 94 C50 70, 50 44, 50 18"/>
+      <path d="M50 62 C38 52, 26 48, 14 50"/><path d="M50 50 C62 40, 74 36, 86 38"/>
+    </g>
+    <g fill="#3f9c56">
+      <ellipse cx="26" cy="46" rx="12" ry="6" transform="rotate(-25 26 46)"/>
+      <ellipse cx="74" cy="34" rx="12" ry="6" transform="rotate(18 74 34)"/>
+      <ellipse cx="50" cy="24" rx="11" ry="6"/>
+    </g>
+    <g fill="#2f7a46"><circle cx="50" cy="10" r="6"/></g>
+  </svg>`,
+  // 秋
+  `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+    <g stroke="#8a5a2b" stroke-width="3" fill="none" stroke-linecap="round">
+      <path d="M12 92 C34 78, 58 64, 86 42"/><path d="M42 72 C50 60, 62 52, 76 48"/>
+    </g>
+    <g fill="#d98324" stroke="#a05a12" stroke-width="1.2">
+      <path d="M74 34 L86 22 L88 40 L76 48 Z"/>
+      <path d="M60 44 L72 32 L74 50 L62 58 Z"/>
+      <path d="M46 56 L58 44 L60 62 L48 70 Z"/>
+    </g>
+    <g stroke="#a05a12" stroke-width="1.1" fill="none">
+      <path d="M76 30 L86 42"/><path d="M62 40 L72 52"/><path d="M48 52 L58 64"/>
+    </g>
+  </svg>`,
+  // 冬
+  `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+    <g stroke="#3f7d8f" stroke-width="3" fill="none" stroke-linecap="round">
+      <path d="M50 12 L50 88"/><path d="M14 32 L86 68"/><path d="M86 32 L14 68"/>
+      <path d="M50 24 L40 14"/><path d="M50 24 L60 14"/>
+      <path d="M50 76 L40 86"/><path d="M50 76 L60 86"/>
+      <path d="M24 40 L14 34"/><path d="M24 40 L16 48"/>
+      <path d="M76 60 L86 54"/><path d="M76 60 L84 68"/>
+      <path d="M76 40 L86 34"/><path d="M76 40 L84 48"/>
+      <path d="M24 60 L14 54"/><path d="M24 60 L16 68"/>
+    </g>
+    <circle cx="50" cy="50" r="5" fill="#3f7d8f"/>
+  </svg>`,
+];
+
+/**
+ * 一条：长尾鸟（喜鹊）SVG
+ * 参照真实麻将牌谱图：
+ *   - 红色冠羽（头部上方的红冠）
+ *   - 蓝灰色胸腹 + 白色腹部
+ *   - 黑色描边、细密羽纹
+ *   - 细长的暗红色尾羽（向右下延伸）
+ *   - 停在绿色梅枝上
+ */
+const BIRD_SVG = `
 <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
-  <!-- 触角 -->
-  <path class="bug-stroke" d="M40 22 C36 14, 44 8, 54 6" stroke-width="2.2"/>
-  <path class="bug-stroke" d="M46 20 C46 11, 56 6, 66 5" stroke-width="2.2"/>
-  <!-- 触角端小球 -->
-  <circle cx="54" cy="6" r="2.4" fill="#1f4a1c"/>
-  <circle cx="66" cy="5" r="2.4" fill="#1f4a1c"/>
+  <!-- 绿枝（右下角） -->
+  <g stroke="#2f6b3a" stroke-width="2.6" fill="none" stroke-linecap="round">
+    <path d="M4 92 C22 84, 40 78, 58 74"/>
+    <path d="M18 86 C14 74, 20 64, 30 58"/>
+    <path d="M34 80 C32 70, 38 62, 48 58"/>
+    <path d="M12 90 C10 78, 16 68, 26 62" stroke-width="1.8"/>
+  </g>
+  <!-- 枝上小叶 -->
+  <g fill="#3f8f4d" opacity=".9">
+    <ellipse cx="24" cy="66" rx="6" ry="3" transform="rotate(-40 24 66)"/>
+    <ellipse cx="40" cy="68" rx="6" ry="3" transform="rotate(-35 40 68)"/>
+    <ellipse cx="20" cy="76" rx="5" ry="2.6" transform="rotate(-45 20 76)"/>
+  </g>
+
+  <!-- 尾羽（暗红长尾，向右下） -->
+  <path d="M52 44 C64 54, 76 72, 84 94 C76 78, 64 62, 50 54 Z"
+        fill="#8f2f2a" stroke="#4a1a17" stroke-width="1.4"/>
+  <path d="M54 42 C66 52, 78 70, 86 92 C78 76, 66 60, 52 52 Z"
+        fill="#a83a33" stroke="#4a1a17" stroke-width="1.2"/>
+
+  <!-- 翅膀（蓝灰） -->
+  <path d="M44 34 C58 36, 68 44, 72 54 C62 50, 52 44, 44 38 Z"
+        fill="#7d8fa8" stroke="#2b2f45" stroke-width="1.6"/>
+  <!-- 翅上羽纹 -->
+  <g stroke="#2b2f45" stroke-width="1" opacity=".75">
+    <path d="M50 38 L58 48"/>
+    <path d="M56 40 L64 50"/>
+    <path d="M62 43 L69 51"/>
+  </g>
+
+  <!-- 身体 -->
+  <path d="M34 26 C44 28, 50 36, 50 46 C50 56, 42 62, 33 60
+           C24 58, 20 46, 22 36 C24 29, 28 26, 34 26 Z"
+        fill="#f2f0ea" stroke="#2b2f45" stroke-width="1.8"/>
+  <!-- 胸腹羽纹 -->
+  <g stroke="#2b2f45" stroke-width="1.1" opacity=".8">
+    <path d="M25 36 L44 38"/>
+    <path d="M24 41 L45 43"/>
+    <path d="M24 46 L45 48"/>
+    <path d="M25 51 L43 53"/>
+    <path d="M27 56 L41 57"/>
+  </g>
 
   <!-- 头 -->
-  <path class="bug-stroke" d="M34 26 C34 18, 48 15, 55 21 C58 24, 57 30, 54 33"/>
-  <!-- 红色同心环眼 -->
-  <circle class="bug-eye" cx="45" cy="24" r="6.2"/>
-  <circle class="bug-eye-core" cx="45" cy="24" r="3.2"/>
-  <circle class="bug-eye" cx="45" cy="24" r="1.5"/>
-
-  <!-- 胸部 / 腹部（分节） -->
-  <path class="bug-stroke" d="M34 30 C28 38, 26 48, 30 56"/>
-  <path class="bug-stroke" d="M40 32 C35 40, 34 48, 37 55"/>
-  <path class="bug-stroke" d="M46 32 C44 40, 44 48, 46 55"/>
-  <path class="bug-stroke" d="M52 31 C53 38, 54 46, 52 54"/>
-  <path class="bug-stroke" d="M30 40 L54 39"/>
-  <path class="bug-stroke" d="M29 47 L53 46"/>
-
-  <!-- 后腿（弯曲折叠） -->
-  <path class="bug-stroke" d="M32 38 C24 44, 20 56, 26 66 C30 71, 36 70, 36 64"/>
-  <path class="bug-stroke" d="M34 62 C30 74, 34 86, 42 90"/>
-  <!-- 螺旋足 -->
-  <path class="bug-stroke" d="M42 90 C48 92, 52 88, 49 83 C46 79, 41 82, 44 86"/>
-
-  <!-- 前腿 -->
-  <path class="bug-stroke" d="M50 34 C58 40, 62 50, 60 60"/>
-  <path class="bug-stroke" d="M60 60 C64 68, 62 76, 56 80"/>
-  <path class="bug-stroke" d="M56 80 C52 84, 54 90, 59 89" stroke-width="2.2"/>
-
-  <!-- 中腿 -->
-  <path class="bug-stroke" d="M44 36 C42 50, 44 62, 48 70" stroke-width="2.2"/>
+  <circle cx="32" cy="24" r="10" fill="#f2f0ea" stroke="#2b2f45" stroke-width="1.8"/>
+  <!-- 红冠 -->
+  <path d="M22 18 C24 9, 34 6, 40 10 C36 12, 34 16, 32 20 Z"
+        fill="#b3271e" stroke="#6b1a14" stroke-width="1.2"/>
+  <path d="M30 16 C34 11, 42 9, 48 12 C42 13, 38 16, 36 20 Z"
+        fill="#9c241c" stroke="#6b1a14" stroke-width="1.1"/>
+  <!-- 眼睛 -->
+  <circle cx="33" cy="23" r="3.4" fill="#fff" stroke="#2b2f45" stroke-width="1.3"/>
+  <circle cx="33" cy="23" r="1.7" fill="#1a1a1a"/>
+  <!-- 喙 -->
+  <path d="M22 25 L14 29 L22 31 Z" fill="#1f4a1c" stroke="#12301a" stroke-width="1"/>
 </svg>`;
 
 /**
@@ -148,7 +340,7 @@ export function renderTile(t, opts = {}) {
     return el;
   }
 
-  const g = t >= SUIT.HONOR ? 3 : Math.floor(t / 9);
+  const g = t >= SUIT.FLOWER ? 4 : (t >= SUIT.HONOR ? 3 : Math.floor(t / 9));
   const rank = t >= SUIT.HONOR ? -1 : t % 9;
   el.classList.add(`tile--g${g}`);
   if (opts.small) el.classList.add('tile--small');
@@ -160,7 +352,17 @@ export function renderTile(t, opts = {}) {
   const face = document.createElement('div');
   face.className = 'tile__face';
 
-  if (g === 3) {
+  if (g === 4) {
+    // 花牌：图案（梅/兰/菊/竹）+ 右上角序号
+    const fl = document.createElement('span');
+    fl.className = 'tile__flower';
+    fl.innerHTML = FLOWER_SVG[t - SUIT.FLOWER];
+    face.appendChild(fl);
+    const idx = document.createElement('span');
+    idx.className = 'tile__flower-idx';
+    idx.textContent = ['一', '二', '三', '四', '五', '六', '七', '八'][t - SUIT.FLOWER];
+    face.appendChild(idx);
+  } else if (g === 3) {
     // 风牌 / 字牌：大号单字
     const honor = document.createElement('span');
     honor.className = `tile__honor tile__honor--${t >= 0x1f ? 'dragon' : 'wind'}`;
@@ -171,19 +373,28 @@ export function renderTile(t, opts = {}) {
     honor.textContent = tileName(t);
     face.appendChild(honor);
   } else if (g === 1) {
-    // 筒：同心环（黑环 + 白环 + 彩环 + 白心）
+    // 筒：同心环（4 层：粗彩环 + 白隙 + 细彩环 + 白心）
+    // 一筒例外：花边圆盘 + 红色十字心
     const dots = document.createElement('div');
     dots.className = 'tile__tong';
-    const layout = TONG_DOTS[rank + 1] || [];
-    for (const [x, y, c] of layout) {
-      const d = document.createElement('span');
-      d.className = 'tile__dot';
-      d.style.left = `${x}%`;
-      d.style.top = `${y}%`;
-      d.style.setProperty('--ring', RING_COLOR[c] || RING_COLOR.g);
-      dots.appendChild(d);
+    if (rank === 0) {
+      const disc = document.createElement('span');
+      disc.className = 'tile__disc';
+      disc.innerHTML = DISC_SVG;
+      dots.appendChild(disc);
+      face.appendChild(dots);
+    } else {
+      const layout = TONG_DOTS[rank + 1] || [];
+      for (const [x, y, c] of layout) {
+        const d = document.createElement('span');
+        d.className = 'tile__dot';
+        d.style.left = `${x}%`;
+        d.style.top = `${y}%`;
+        d.style.setProperty('--ring', RING_COLOR[c] || RING_COLOR.g);
+        dots.appendChild(d);
+      }
+      face.appendChild(dots);
     }
-    face.appendChild(dots);
   } else if (g === 2) {
     // 条：同心环（1 条为花鸟特写）
     const bamboo = document.createElement('div');
@@ -196,7 +407,7 @@ export function renderTile(t, opts = {}) {
         bird.className = 'tile__bird';
         bird.style.left = `${x}%`;
         bird.style.top = `${y}%`;
-        bird.innerHTML = GRASSHOPPER_SVG;
+        bird.innerHTML = BIRD_SVG;
         bamboo.appendChild(bird);
         continue;
       }

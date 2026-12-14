@@ -7,11 +7,11 @@
  * 注意：扣点麻将 **不可吃**，所以顺子只能自己摸出来。
  */
 
-import { SUIT, tilePoints, isNumberTile, tileGroup } from './tiles.js?v=20261214-29';
+import { SUIT, tilePoints, isNumberTile, tileGroup } from './tiles.js?v=20261214-35';
 
 /** 把 14 张（或 n 张）牌整理成计数字典 {tile: count} */
 export function countTiles(hand) {
-  const c = new Array(34).fill(0);
+  const c = new Array(42).fill(0);
   for (const t of hand) c[t]++;
   return c;
 }
@@ -26,7 +26,7 @@ export function decompose(counts, meldCount = 4) {
 }
 
 function firstNonZero(counts) {
-  for (let i = 0; i < 34; i++) if (counts[i]) return i;
+  for (let i = 0; i < 42; i++) if (counts[i]) return i;
   return -1;
 }
 
@@ -45,7 +45,7 @@ function tryMeld(counts, meldsLeft, first, requirePair = true) {
       // 全部拆完，剩下的必须正好是一对将
       let pairCount = 0;
       let pairTile = -1;
-      for (let i = 0; i < 34; i++) {
+      for (let i = 0; i < 42; i++) {
         if (counts[i] === 0) continue;
         if (counts[i] === 2 && pairCount === 0) { pairCount = 1; pairTile = i; }
         else return null;
@@ -53,17 +53,132 @@ function tryMeld(counts, meldsLeft, first, requirePair = true) {
       return pairCount === 1 ? { melds: [], pair: pairTile } : null;
     }
     // 不需要将牌：必须一张不剩
-    for (let i = 0; i < 34; i++) if (counts[i]) return null;
+    for (let i = 0; i < 42; i++) if (counts[i]) return null;
     return { melds: [], pair: -1 };
   }
 
   // 找到最小的非零牌
   let f = -1;
-  for (let i = 0; i < 34; i++) {
+  for (let i = 0; i < 42; i++) {
     if (counts[i]) { f = i; break; }
   }
   if (f < 0) return null;
 
+  // 0) 花牌作为万能牌：可代替任意一张牌构成刻子/顺子/将
+  if (f >= SUIT.FLOWER) {
+    // 枚举花牌替代的牌型（只用普通牌，避免死循环）
+    for (let cand = 0; cand < 34; cand++) {
+      if (counts[cand] >= 3) {
+        counts[cand] -= 2; counts[f] -= 1;   // 花牌补第三张成刻
+        const r = tryMeld(counts, meldCount - 1, f, requirePair);
+        if (r) {
+          counts[cand] += 2; counts[f] += 1;
+          r.melds.push({ meldType: 'triplet', tile: cand });
+          return r;
+        }
+        counts[cand] += 2; counts[f] += 1;
+      }
+      // 花牌补顺子（仅数牌）
+      if (isNumberTile(cand) && cand % 9 <= 6) {
+        const g = tileGroup(cand);
+        const r0 = cand % 9;
+        // 花牌作第一张
+        if (counts[cand + 1] > 0 && counts[cand + 2] > 0) {
+          counts[cand + 1]--; counts[cand + 2]--; counts[f]--;
+          const r = tryMeld(counts, meldCount - 1, f, requirePair);
+          if (r) {
+            counts[cand + 1]++; counts[cand + 2]++; counts[f]++;
+            r.melds.push({ meldType: 'sequence', tile: cand });
+            return r;
+          }
+          counts[cand + 1]++; counts[cand + 2]++; counts[f]++;
+        }
+        // 花牌作第二张
+        if (r0 >= 1 && counts[cand - 1] > 0 && counts[cand + 1] > 0) {
+          counts[cand - 1]--; counts[cand + 1]--; counts[f]--;
+          const r = tryMeld(counts, meldCount - 1, f, requirePair);
+          if (r) {
+            counts[cand - 1]++; counts[cand + 1]++; counts[f]++;
+            r.melds.push({ meldType: 'sequence', tile: cand - 1 });
+            return r;
+          }
+          counts[cand - 1]++; counts[cand + 1]++; counts[f]++;
+        }
+        // 花牌作第三张
+        if (r0 >= 2 && counts[cand - 1] > 0 && counts[cand - 2] > 0) {
+          counts[cand - 1]--; counts[cand - 2]--; counts[f]--;
+          const r = tryMeld(counts, meldCount - 1, f, requirePair);
+          if (r) {
+            counts[cand - 1]++; counts[cand - 2]++; counts[f]++;
+            r.melds.push({ meldType: 'sequence', tile: cand - 2 });
+            return r;
+          }
+          counts[cand - 1]++; counts[cand - 2]++; counts[f]++;
+        }
+      }
+    }
+    return null;
+  }
+
+  // 0.5) 若手里还有花牌，尝试把花牌补进当前最小的普通牌 f
+  //      花牌索引最大，只有当它是剩余最小牌时才会走到上面 0) 分支，
+  //      所以这里额外处理「花牌作为 f 的搭档」的情况。
+  {
+    let flowerIdx = -1;
+    for (let t = SUIT.FLOWER; t < 42; t++) {
+      if (counts[t] > 0) { flowerIdx = t; break; }
+    }
+    if (flowerIdx >= 0) {
+      // a) 花牌补刻子：counts[f] === 2，第三张用花牌
+      if (counts[f] === 2) {
+        counts[f] -= 2; counts[flowerIdx] -= 1;
+        const r = tryMeld(counts, meldsLeft - 1, f, requirePair);
+        if (r) {
+          counts[f] += 2; counts[flowerIdx] += 1;
+          r.melds.push({ meldType: 'triplet', tile: f });
+          return r;
+        }
+        counts[f] += 2; counts[flowerIdx] += 1;
+      }
+      // b) 花牌补顺子：f 为顺子的第 1 / 2 / 3 张
+      if (isNumberTile(f)) {
+        const r0 = f % 9;
+        // f 在第 1 位：f, f+1, 花牌
+        if (r0 <= 6 && counts[f + 1] > 0) {
+          counts[f]--; counts[f + 1]--; counts[flowerIdx]--;
+          const r = tryMeld(counts, meldsLeft - 1, f, requirePair);
+          if (r) {
+            counts[f]++; counts[f + 1]++; counts[flowerIdx]++;
+            r.melds.push({ meldType: 'sequence', tile: f });
+            return r;
+          }
+          counts[f]++; counts[f + 1]++; counts[flowerIdx]++;
+        }
+        // f 在第 2 位：f-1, f, 花牌
+        if (r0 >= 1 && r0 <= 6 && counts[f - 1] > 0) {
+          counts[f - 1]--; counts[f]--; counts[flowerIdx]--;
+          const r = tryMeld(counts, meldsLeft - 1, f, requirePair);
+          if (r) {
+            counts[f - 1]++; counts[f]++; counts[flowerIdx]++;
+            r.melds.push({ meldType: 'sequence', tile: f - 1 });
+            return r;
+          }
+          counts[f - 1]++; counts[f]++; counts[flowerIdx]++;
+        }
+        // f 在第 3 位：花牌, f-1, f
+        if (r0 >= 2 && counts[f - 1] > 0) {
+          counts[f - 1]--; counts[f]--; counts[flowerIdx]--;
+          const r = tryMeld(counts, meldsLeft - 1, f, requirePair);
+          if (r) {
+            counts[f - 1]++; counts[f]++; counts[flowerIdx]++;
+            r.melds.push({ meldType: 'sequence', tile: f - 1 });
+            return r;
+          }
+          counts[f - 1]++; counts[f]++; counts[flowerIdx]++;
+        }
+      }
+    }
+  }
   // 1) 尝试刻子
   if (counts[f] >= 3) {
     counts[f] -= 3;
@@ -93,12 +208,38 @@ function tryMeld(counts, meldsLeft, first, requirePair = true) {
 /** 是否平胡（含特殊型时可另判） */
 export function isStandardWin(counts) {
   // 找将：依次尝试每种牌当将，取走 2 张后能否拆成 4 组面子
-  for (let p = 0; p < 34; p++) {
+  for (let p = 0; p < 42; p++) {
     if (counts[p] >= 2) {
       const c2 = counts.slice();
       c2[p] -= 2;
       // 将牌已取走 → 剩下必须一张不剩地拆成 4 组
       if (tryMeld(c2, 4, 0, false)) return true;
+    }
+  }
+  // 花牌当将：花牌 + 一张普通牌 配成一对（花牌是万能牌）
+  for (let t = SUIT.FLOWER; t < 42; t++) {
+    if (counts[t] < 1) continue;
+    for (let p = 0; p < 34; p++) {
+      if (counts[p] < 1) continue;
+      const c3 = counts.slice();
+      c3[p] -= 1;
+      c3[t] -= 1;
+      if (tryMeld(c3, 4, 0, false)) return true;
+      c3[p] += 1;
+      c3[t] += 1;
+    }
+  }
+  // 两张花牌互相配成一对
+  for (let t = SUIT.FLOWER; t < 42; t++) {
+    if (counts[t] < 1) continue;
+    for (let u = t + 1; u < 42; u++) {
+      if (counts[u] < 1) continue;
+      const c4 = counts.slice();
+      c4[t] -= 1;
+      c4[u] -= 1;
+      if (tryMeld(c4, 4, 0, false)) return true;
+      c4[t] += 1;
+      c4[u] += 1;
     }
   }
   return false;
@@ -107,7 +248,7 @@ export function isStandardWin(counts) {
 /** 七小对：7 个不同的对子 */
 export function isSevenPairs(counts) {
   let pairs = 0;
-  for (let i = 0; i < 34; i++) {
+  for (let i = 0; i < 42; i++) {
     if (counts[i] === 0) continue;
     if (counts[i] === 2) { pairs++; continue; }
     if (counts[i] === 4) { pairs += 2; continue; } // 4 张可当 2 对
@@ -129,7 +270,7 @@ export function isSevenPairs(counts) {
  */
 export function sevenPairsQuads(counts) {
   let pairs = 0, quads = 0;
-  for (let i = 0; i < 34; i++) {
+  for (let i = 0; i < 42; i++) {
     if (counts[i] === 0) continue;
     if (counts[i] === 2) { pairs++; continue; }
     if (counts[i] === 4) { pairs += 2; quads++; continue; }
@@ -156,9 +297,9 @@ export function isOneDragon(counts) {
     if (!ok) continue;
     // 剩下 5 张：需拆成 1 组面子 + 1 对将
     let rest = 0;
-    for (let i = 0; i < 34; i++) rest += c[i];
+    for (let i = 0; i < 42; i++) rest += c[i];
     if (rest !== 5) continue;
-    for (let p = 0; p < 34; p++) {
+    for (let p = 0; p < 42; p++) {
       if (c[p] >= 2) {
         const c2 = c.slice();
         c2[p] -= 2;
@@ -179,7 +320,7 @@ export function isThirteenOrphans(counts) {
   for (let t = SUIT.HONOR; t <= 0x21; t++) yao.push(t);
   // yao.length === 6 + 7 = 13 ✅
   let total = 0;
-  for (let i = 0; i < 34; i++) total += counts[i];
+  for (let i = 0; i < 42; i++) total += counts[i];
   if (total !== 14) return false;
   let pairs = 0;
   for (const t of yao) {
@@ -236,7 +377,9 @@ export function isWinningHand(hand) {
 export function waitingTiles(hand, counts = null) {
   const base = counts ? counts.slice() : countTiles(hand);
   const out = [];
-  for (let t = 0; t < 34; t++) {
+  // 花牌是万能牌：手里已无花牌时，摸到花牌也能胡，故需一并考虑；
+  // 但花牌点数为 10，不应作为「听口」的报听点数依据（见 canDeclareTing）。
+  for (let t = 0; t < 42; t++) {
     if (base[t] >= 4) continue;
     base[t]++;
     if (detectWinType(base)) out.push(t);
@@ -256,7 +399,8 @@ export function canDeclareTing(hand, minPoint = 6) {
   if (waits.length === 0) {
     return { ok: false, reason: '手牌未听牌，不能报听' };
   }
-  if (!waits.some((t) => tilePoints(t) >= minPoint)) {
+  // 花牌点数虽为 10，但它是万能牌（摸到即可胡），不算「点数听口」
+  if (!waits.some((t) => t < SUIT.FLOWER && tilePoints(t) >= minPoint)) {
     return { ok: false, reason: `听口必须包含 ${minPoint} 点及以上的牌才能报听` };
   }
   return { ok: true, waits };

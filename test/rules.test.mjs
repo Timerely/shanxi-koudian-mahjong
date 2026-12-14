@@ -3,7 +3,7 @@
  * 运行： node test/rules.test.mjs
  */
 
-import { tilePoints, tileName, buildWall, shuffle, codeToTile, tileCode } from '../src/core/tiles.js';
+import { tilePoints, tileName, buildWall, shuffle, codeToTile, tileCode, SUIT } from '../src/core/tiles.js';
 import { countTiles, detectWinType, isWinningHand, waitingTiles, canDeclareTing, sevenPairsQuads, isOneDragon, isThirteenOrphans } from '../src/core/win.js';
 import { settleRound, kongScore, computeWinScore, isPointAllowed, DEFAULT_OPTIONS } from '../src/core/score.js';
 import { MahjongGame, PHASE } from '../src/core/game.js';
@@ -31,7 +31,7 @@ eq(tilePoints(0x1b), 10, '东 = 10 点');
 eq(tilePoints(0x21), 10, '白 = 10 点');
 eq(tileName(0x04), '五万', '牌名 五万');
 eq(tileName(0x1e), '北', '牌名 北');
-eq(buildWall().length, 136, '牌墙 136 张');
+eq(buildWall().length, 144, '牌墙 144 张（136 + 8 张花牌）');
 eq(tileCode(codeToTile('5m')), '5m', '牌代号往返');
 
 console.log(`\n=== 牌 ===`);
@@ -287,8 +287,10 @@ ok(isPointAllowed(10, false, DEFAULT_OPTIONS), '风字 10 点可以点炮');
   // 风字牌共 28 张，136 张里出现概率极高；直接验证牌墙构造
   const wall = buildWall({ withoutHonor: false });
   const wallNoHonor = buildWall({ withoutHonor: true });
-  eq(wall.length, 136, '带风时牌墙 136 张');
-  eq(wallNoHonor.length, 108, '不带风时牌墙 108 张');
+  eq(wall.length, 144, '带风时牌墙 144 张（136 + 8 张花牌）');
+  eq(wallNoHonor.length, 116, '不带风时牌墙 116 张（108 + 8 张花牌）');
+  eq(buildWall({ withFlower: false }).length, 136, '不含花牌时牌墙 136 张');
+  eq(wall.filter((t) => t >= 0x22).length, 8, '牌墙含 8 张花牌（每种 1 张）');
   void hasHonor;
 }
 
@@ -434,6 +436,50 @@ ok(isPointAllowed(10, false, DEFAULT_OPTIONS), '风字 10 点可以点炮');
   eq(g.state.hasDrawn[next], true, '摸牌后获得摸牌权');
   const r4 = g.discard(next, g.state.hands[next][0]);
   eq(r4.ok, true, '摸牌后可以出牌');
+}
+
+// ============ 13. 花牌（梅兰菊竹 + 春夏秋冬） ============
+{
+  // 13.1 牌墙含 8 张花牌，每种 1 张
+  const wall = buildWall({});
+  const flowers = wall.filter((t) => t >= SUIT.FLOWER);
+  eq(flowers.length, 8, '牌墙含 8 张花牌');
+  eq(new Set(flowers).size, 8, '8 张花牌各不相同（每种 1 张）');
+  eq(buildWall({ withFlower: false }).length, 136, '不含花牌时 136 张');
+
+  // 13.2 花牌名称与编码
+  const names = [0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x29].map(t => tileName(t));
+  eq(names.join(''), '梅兰菊竹春夏秋冬', '花牌名称正确');
+  for (const t of [0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x29]) {
+    eq(codeToTile(tileCode(t)), t, `花牌 ${tileName(t)} 编解码可逆`);
+  }
+
+  // 13.3 花牌作为万能牌：可补刻子
+  // 4 面子 + 1 将 = 14 张：3 刻 + 1 顺 + 花牌补第 4 刻
+  {
+    const hand = [0, 0, 0, 4, 4, 4, 5, 5, 5, 9, 9, 1, 2, SUIT.FLOWER];
+    ok(isWinningHand(hand), '花牌可补刻子成胡');
+  }
+
+  // 13.4 花牌作为万能牌：可补将（花牌 + 一张普通牌配成对）
+  {
+    const hand = [0, 0, 0, 4, 4, 4, 5, 5, 5, 1, 2, 3, 9, SUIT.FLOWER];
+    ok(isWinningHand(hand), '花牌可补将成胡');
+  }
+
+  // 13.5 花牌作为万能牌：可补顺子
+  {
+    const hand = [0, 0, 0, 4, 4, 4, 5, 5, 5, 9, 9, 1, 2, SUIT.FLOWER];
+    ok(isWinningHand(hand), '花牌可补顺子成胡');
+  }
+
+  // 13.6 无花牌时 13 张不能胡；14 张普通牌可正常胡
+  {
+    const hand13 = [0, 0, 0, 4, 4, 4, 5, 5, 5, 9, 9, 1, 2];
+    ok(!isWinningHand(hand13), '普通牌 13 张不足不能胡');
+    const hand14 = [0, 0, 0, 4, 4, 4, 5, 5, 5, 1, 2, 3, 9, 9];
+    ok(isWinningHand(hand14), '普通牌 14 张正常胡（花牌不影响原规则）');
+  }
 }
 
 // ============ 输出 ============

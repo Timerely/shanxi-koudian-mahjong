@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>麻将牌面预览 · 对照参考图</title>
-<link rel="stylesheet" href="./src/style.css?v=20261214-29">
+<link rel="stylesheet" href="./src/style.css?v=20261214-35">
 <style>
   body {
     background: #14706a;
@@ -33,18 +33,19 @@
 </style>
 </head>
 <body>
-<h2>万 WAN</h2><div class="row" id="wan"></div>
-<h2>筒 TONG（同心环：黑环+白环+彩环+白心）</h2><div class="row" id="tong"></div>
-<h2>条 TIAO（同心环五层 + 1 条为竹节虫）</h2><div class="row" id="tiao"></div>
-<h2>字 HONOR</h2><div class="row" id="honor"></div>
+<h2>万 WAN（数字深蓝 + 萬字红）</h2><div class="row" id="wan"></div>
+<h2>筒 TONG（4 层同心环 + 1 筒花边圆盘）</h2><div class="row" id="tong"></div>
+<h2>条 TIAO（带节竹棍 + 1 条长尾鸟）</h2><div class="row" id="tiao"></div>
+<h2>字 HONOR（风牌深蓝 / 中红 / 发绿）</h2><div class="row" id="honor"></div>
+<h2>花 FLOWER（梅 兰 菊 竹 春 夏 秋 冬）</h2><div class="row" id="flower"></div>
 <h2>牌背</h2><div class="row" id="back"></div>
 
 <script type="module">
-import { renderTile } from './src/ui/table.js?v=20261214-29';
-import { tileName } from './src/core/tiles.js?v=20261214-29';
+import { renderTile } from './src/ui/table.js?v=20261214-35';
+import { tileName, SUIT } from './src/core/tiles.js?v=20261214-35';
 
 const NUM = ['一','二','三','四','五','六','七','八','九'];
-// 万 0-8, 筒 9-17, 条 18-26, 字 27-33
+// 万 0-8, 筒 9-17, 条 18-26, 字 27-33, 花 34-41
 function add(host, t, label) {
   const c = document.createElement('div');
   c.className = 'cell';
@@ -57,6 +58,7 @@ function add(host, t, label) {
 for (let i = 0; i < 9; i++) add(document.getElementById('wan'), i, NUM[i] + '萬');
 for (let i = 9; i < 18; i++) add(document.getElementById('tong'), i);
 for (let i = 18; i < 27; i++) add(document.getElementById('tiao'), i);
+for (let i = 0; i < 8; i++) add(document.getElementById('flower'), SUIT.FLOWER + i);
 for (let i = 27; i < 34; i++) add(document.getElementById('honor'), i);
 
 const backCell = document.createElement('div');
