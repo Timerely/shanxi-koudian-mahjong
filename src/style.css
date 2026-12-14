@@ -893,8 +893,8 @@ input:focus, select:focus { border-color: var(--gold); }
 
 .tile__bamboo {
   position: absolute;
-  width: 34%; aspect-ratio: 1;
-  margin: -17% 0 0 -17%;
+  width: 42%; aspect-ratio: 1;
+  margin: -21% 0 0 -21%;
   border-radius: 50%;
   background:
     radial-gradient(circle at 50% 50%,
